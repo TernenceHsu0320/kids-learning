@@ -1,0 +1,20 @@
+{
+  "name": "小二英文 5-Skills 互動樂園",
+  "short_name": "小二英文",
+  "description": "整合 TEAMMS 2、康軒、翰林核心主題的國小二年級全年級英文互動 App",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#F8FAFF",
+  "theme_color": "#FFFFFF",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

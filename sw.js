@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sisters-learning-portal-v5';
+const CACHE_NAME = 'sisters-learning-portal-v6';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,15 @@ const APP_ASSETS = [
   encodeURI('./數字100互動樂園/js/audio.js'),
   encodeURI('./數字100互動樂園/js/canvas.js'),
   encodeURI('./數字100互動樂園/js/app.js'),
-  encodeURI('./數字100互動樂園/icons/icon.svg')
+  encodeURI('./數字100互動樂園/icons/icon.svg'),
+  encodeURI('./小二英文互動樂園/index.html'),
+  encodeURI('./小二英文互動樂園/manifest.json'),
+  encodeURI('./小二英文互動樂園/css/style.css'),
+  encodeURI('./小二英文互動樂園/js/data.js'),
+  encodeURI('./小二英文互動樂園/js/audio.js'),
+  encodeURI('./小二英文互動樂園/js/writing.js'),
+  encodeURI('./小二英文互動樂園/js/app.js'),
+  encodeURI('./小二英文互動樂園/icons/icon.svg')
 ];
 
 self.addEventListener('install', (event) => {

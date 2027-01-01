@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="小二英文">
+  <title>小二英文 5-Skills 互動樂園</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部導覽列 -->
+    <header class="top-bar">
+      <div class="nav-left">
+        <a href="../index.html" class="pill-btn home-btn" aria-label="回到姊妹學習首頁">
+          <span>🏠</span>
+          <span class="pill-text">回首頁</span>
+        </a>
+        <div class="brand-info">
+          <span class="brand-name">小二英文</span>
+          <span class="brand-sub">TEAMMS 2 × 康軒 × 翰林</span>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="切換學習模式">
+        <button class="mode-tab is-active" data-mode="vocab" role="tab" aria-selected="true">
+          <span>📖</span><span class="tab-text">單字發音</span>
+        </button>
+        <button class="mode-tab" data-mode="dialogue" role="tab" aria-selected="false">
+          <span>💬</span><span class="tab-text">句型跟讀</span>
+        </button>
+        <button class="mode-tab" data-mode="spell" role="tab" aria-selected="false">
+          <span>✍️</span><span class="tab-text">拼字手寫</span>
+        </button>
+        <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">
+          <span>🏆</span><span class="tab-text">闖關測驗</span>
+        </button>
+      </nav>
+
+      <div class="nav-right">
+        <button id="btnWrongBank" class="pill-btn wrong-btn" type="button" aria-label="錯題本">
+          <span>📕</span>
+          <span class="pill-text">錯題</span>
+          <span id="wrongCountBadge" class="count-badge">0</span>
+        </button>
+        <button id="btnSettings" class="pill-btn gear-btn" type="button" aria-label="設定">
+          <span>⚙️</span>
+        </button>
+        <button id="btnExitApp" class="pill-btn exit-btn" type="button" aria-label="離開">
+          <span>🚪</span>
+          <span class="pill-text">離開</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 學期與單元選擇列 -->
+    <section class="unit-bar" aria-label="選擇學期與單元">
+      <div class="semester-switch" role="group" aria-label="選擇學期">
+        <button type="button" id="btnSem1" class="sem-btn is-active">上學期 U1–U6</button>
+        <button type="button" id="btnSem2" class="sem-btn">下學期 U7–U12</button>
+      </div>
+      <div id="unitPills" class="unit-pills"></div>
+    </section>
+
+    <!-- 主內容舞台 -->
+    <main class="main-stage">
+      <!-- 模式 1：單字圖卡與自然發音 -->
+      <section id="viewVocab" class="view-panel is-active" aria-label="單字發音">
+        <div class="vocab-layout">
+          <!-- 左側：單元單字清單 -->
+          <aside class="word-list-card">
+            <div class="word-list-head">
+              <div>
+                <span id="unitThemeTag" class="theme-chip">校園生活</span>
+                <h2 id="unitTitleHeading">U1 問候與教室</h2>
+              </div>
+              <span id="unitProgressText" class="progress-chip">0/10</span>
+            </div>
+            <div id="wordListGrid" class="word-list-grid"></div>
+          </aside>
+
+          <!-- 右側：大單字圖卡 + Phonics 小卡 -->
+          <div class="vocab-right">
+            <div class="flashcard" id="vocabCard">
+              <div class="flashcard-top">
+                <span id="vocabIndexChip" class="meta-chip">1 / 10</span>
+                <div class="mask-toggles">
+                  <button type="button" id="btnMaskZh" class="mask-btn" aria-pressed="false">👁️ 遮中文</button>
+                  <button type="button" id="btnMaskEn" class="mask-btn" aria-pressed="false">🙈 遮英文</button>
+                </div>
+              </div>
+
+              <div class="vocab-center">
+                <div id="vocabEmoji" class="vocab-emoji">📘</div>
+                <div id="vocabWord" class="vocab-word">book</div>
+                <div id="vocabPhonics" class="phonics-pill">b · oo · k</div>
+                <div id="vocabZh" class="vocab-zh">書本</div>
+                <div class="example-box">
+                  <button type="button" id="btnSpeakExample" class="example-play" aria-label="朗讀例句">🔊</button>
+                  <div>
+                    <div id="vocabExample" class="example-en">Open your book.</div>
+                    <div id="vocabExampleZh" class="example-zh">打開你的書本。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flashcard-actions">
+                <button type="button" id="btnVocabPrev" class="nav-btn">⬅️ 上一個</button>
+                <button type="button" id="btnVocabSpeak" class="speak-main-btn">🔊 正常朗讀</button>
+                <button type="button" id="btnVocabSlow" class="speak-slow-btn">🐢 慢速</button>
+                <button type="button" id="btnVocabNext" class="nav-btn">下一個 ➡️</button>
+              </div>
+            </div>
+
+            <!-- 自然發音 Phonics 小卡 -->
+            <div class="phonics-card">
+              <div class="phonics-head">
+                <span class="phonics-tag">🔤 Phonics 自然發音</span>
+                <strong id="phonicsTitle">Short a 短母音 a</strong>
+                <span id="phonicsTip" class="phonics-tip">嘴巴張大唸「ㄝ」音</span>
+              </div>
+              <div id="phonicsSamples" class="phonics-samples"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模式 2：句型對話跟讀 & TEAMMS Thinking -->
+      <section id="viewDialogue" class="view-panel" aria-label="句型跟讀">
+        <div class="dialogue-scroll">
+          <div class="dialogue-head-bar">
+            <h2>💬 <span id="dlgUnitTitle">U1 Greetings & Classroom</span> 句型與對話練習</h2>
+            <span class="dialogue-note">點 🔊 聽示範，按「🎙️ 跟讀錄音」錄下自己唸的聲音再聽聽看！（錄音只暫存在平板，不上傳）</span>
+          </div>
+          <div id="dialogueList" class="dialogue-list"></div>
+
+          <!-- TEAMMS Thinking CLIL 思考挑戰 -->
+          <div class="thinking-card" id="thinkingCard">
+            <div class="thinking-head">
+              <span id="thinkingBadge" class="thinking-badge">TEAMMS Thinking</span>
+              <span id="thinkingStatus" class="thinking-status"></span>
+            </div>
+            <h3 id="thinkingPrompt" class="thinking-prompt"></h3>
+            <p id="thinkingPromptZh" class="thinking-prompt-zh"></p>
+            <div id="thinkingOptions" class="thinking-options"></div>
+            <div id="thinkingFeedback" class="thinking-feedback" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模式 3：字母積木拼字 & S Pen 四線格手寫 -->
+      <section id="viewSpell" class="view-panel" aria-label="拼字手寫">
+        <div class="spell-layout">
+          <!-- 左欄：字母積木拼字 -->
+          <div class="spell-card">
+            <div class="spell-top">
+              <span class="section-pill">🔤 字母積木拼字</span>
+              <div class="spell-nav-mini">
+                <button type="button" id="btnSpellPrev" class="mini-btn">⬅️</button>
+                <span id="spellIdxLabel" class="meta-chip">1 / 10</span>
+                <button type="button" id="btnSpellNext" class="mini-btn">➡️</button>
+              </div>
+            </div>
+
+            <div class="spell-clue">
+              <span id="spellEmoji" class="spell-emoji">📘</span>
+              <div class="spell-clue-text">
+                <div id="spellZh" class="spell-zh">書本</div>
+                <div id="spellPhonicsHint" class="spell-phonics">b · oo · k</div>
+              </div>
+              <button type="button" id="btnSpellSpeak" class="round-audio-btn" aria-label="聽發音">🔊</button>
+              <button type="button" id="btnSpellSlow" class="round-audio-btn is-slow" aria-label="慢速聽">🐢</button>
+            </div>
+
+            <div id="spellSlots" class="spell-slots"></div>
+            <div id="spellTiles" class="spell-tiles"></div>
+            <div id="spellFeedback" class="spell-feedback">點選下方字母方塊拼出單字！</div>
+
+            <div class="spell-actions">
+              <button type="button" id="btnSpellHint" class="soft-btn">💡 提示一格</button>
+              <button type="button" id="btnSpellClear" class="soft-btn">🔄 重拼</button>
+            </div>
+          </div>
+
+          <!-- 右欄：S Pen 四線格手寫 -->
+          <div class="write-card">
+            <div class="write-head">
+              <span class="section-pill is-teal">✏️ S Pen 四線格手寫</span>
+              <div class="write-toggles">
+                <label class="check-pill"><input type="checkbox" id="chkShowGuide" checked><span>淡色底稿</span></label>
+                <label class="check-pill"><input type="checkbox" id="chkSPenWrite"><span>S Pen 防誤觸</span></label>
+              </div>
+            </div>
+
+            <div class="write-toolbar">
+              <div class="pen-colors">
+                <button type="button" class="pen-dot is-selected" data-color="#1E3A8A" style="background:#1E3A8A" aria-label="深藍"></button>
+                <button type="button" class="pen-dot" data-color="#DC2626" style="background:#DC2626" aria-label="紅色"></button>
+                <button type="button" class="pen-dot" data-color="#334155" style="background:#334155" aria-label="鉛筆灰"></button>
+                <button type="button" class="pen-dot" data-color="#0D9488" style="background:#0D9488" aria-label="重點綠"></button>
+              </div>
+              <div class="write-tools">
+                <button type="button" id="btnToolPen" class="tool-btn is-active">✏️ 寫字</button>
+                <button type="button" id="btnToolEraser" class="tool-btn">🧽 橡皮擦</button>
+                <button type="button" id="btnWriteUndo" class="tool-btn">↶ 復原</button>
+                <button type="button" id="btnWriteClear" class="tool-btn is-danger">🗑️ 清除</button>
+              </div>
+            </div>
+
+            <div class="pad-wrap">
+              <canvas id="wordPadCanvas"></canvas>
+              <div id="writePalmToast" class="palm-toast">✏️ 目前為 S Pen 防誤觸模式</div>
+            </div>
+
+            <div class="write-footer">
+              <button type="button" id="btnPeekWord" class="soft-btn">👀 偷看正確拼法</button>
+              <span id="peekWordText" class="peek-word" hidden></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模式 4：闖關小測驗 & 單元徽章 -->
+      <section id="viewQuiz" class="view-panel" aria-label="闖關測驗">
+        <div class="quiz-scroll">
+          <div class="quiz-setup-bar">
+            <div class="scope-group" role="group" aria-label="測驗範圍">
+              <button type="button" class="scope-btn is-active" data-scope="unit">本單元</button>
+              <button type="button" class="scope-btn" data-scope="sem1">上學期綜合</button>
+              <button type="button" class="scope-btn" data-scope="sem2">下學期綜合</button>
+              <button type="button" class="scope-btn" data-scope="all">全冊 120 字</button>
+              <button type="button" class="scope-btn" data-scope="wrong">📕 錯題複習</button>
+            </div>
+            <button type="button" id="btnStartQuiz" class="speak-main-btn">🚀 開始闖關</button>
+          </div>
+
+          <div id="quizStage" class="quiz-stage">
+            <div class="quiz-empty">
+              <div class="quiz-empty-emoji">🏆</div>
+              <h3>準備好挑戰了嗎？</h3>
+              <p>混合「聽音選字」、「看圖選字」與「句型問答」，答錯的單字會自動收進錯題本！</p>
+            </div>
+          </div>
+
+          <div class="badges-card">
+            <div class="badges-head">
+              <h3>🎖️ 單元闖關徽章（得分 ≥ 80% 解鎖）</h3>
+              <span id="badgesSummary" class="progress-chip">0 / 12 枚</span>
+            </div>
+            <div id="badgesGrid" class="badges-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 錯題本彈窗 -->
+  <div id="wrongModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="錯題複習本">
+      <div class="modal-header">
+        <h2>📕 我的錯題複習本</h2>
+        <button id="btnCloseWrong" class="modal-close" type="button">✖️</button>
+      </div>
+      <div class="modal-body">
+        <div id="wrongList" class="wrong-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnClearWrong" type="button" class="soft-btn is-danger">清空錯題</button>
+        <button id="btnQuizWrong" type="button" class="speak-main-btn">🚀 開始錯題測驗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定彈窗 -->
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal-card settings-card" role="dialog" aria-modal="true" aria-label="學習設定">
+      <div class="modal-header">
+        <h2>⚙️ 學習設定</h2>
+        <button id="btnCloseSettings" class="modal-close" type="button">✖️</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-item">
+          <div>
+            <strong>🗣️ 英文語音速度：<span id="rateVal">0.75</span></strong>
+            <div class="setting-sub">預設 0.75，適合小二清楚聽每個母音</div>
+          </div>
+          <input type="range" id="optRate" min="0.55" max="1.1" step="0.05" value="0.75">
+        </div>
+        <div class="setting-item">
+          <div>
+            <strong>🎵 語音音調：<span id="pitchVal">0.95</span></strong>
+          </div>
+          <input type="range" id="optPitch" min="0.8" max="1.25" step="0.05" value="0.95">
+        </div>
+        <div class="setting-item">
+          <div>
+            <strong>✏️ S Pen 防手掌誤觸</strong>
+            <div class="setting-sub">開啟後四線格手寫區只收 S Pen 筆跡</div>
+          </div>
+          <input type="checkbox" id="optSPenOnly" class="big-check">
+        </div>
+        <div class="setting-item">
+          <button type="button" id="btnTestVoice" class="soft-btn">🔊 試聽示範語音</button>
+          <button type="button" id="btnResetAll" class="soft-btn is-danger">🗑️ 清除學習進度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 離開 App 溫馨遮罩 -->
+  <div id="exitOverlay" class="exit-overlay" hidden role="dialog" aria-modal="true">
+    <div class="exit-card">
+      <div class="exit-emoji">👋</div>
+      <h2>準備好離開囉！</h2>
+      <p>若平板未自動關閉視窗，從螢幕底部往上滑（或按返回鍵）即可關閉 App。</p>
+      <div class="exit-btns">
+        <a href="../index.html" class="soft-btn">🏠 回姊妹首頁</a>
+        <button type="button" id="btnCancelExit" class="speak-main-btn">↩️ 繼續學習</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/writing.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
