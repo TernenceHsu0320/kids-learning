@@ -40,6 +40,9 @@
         <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">
           <span>🏆</span><span class="tab-text">闖關測驗</span>
         </button>
+        <button class="mode-tab" data-mode="stem" role="tab" aria-selected="false">
+          <span>🚀</span><span class="tab-text">STEM 拓展</span>
+        </button>
       </nav>
 
       <div class="nav-right">
@@ -146,7 +149,10 @@
           <div class="thinking-card" id="thinkingCard">
             <div class="thinking-head">
               <span id="thinkingBadge" class="thinking-badge">TEAMMS Thinking</span>
-              <span id="thinkingStatus" class="thinking-status"></span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span id="thinkingStatus" class="thinking-status"></span>
+                <button type="button" id="btnGoStemFromDlg" class="tool-btn btn-write-sentence">🚀 開啟完整 STEM 拓展館</button>
+              </div>
             </div>
             <h3 id="thinkingPrompt" class="thinking-prompt"></h3>
             <p id="thinkingPromptZh" class="thinking-prompt-zh"></p>
@@ -263,6 +269,39 @@
               <span id="badgesSummary" class="progress-chip">0 / 12 枚</span>
             </div>
             <div id="badgesGrid" class="badges-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模式 5：TEAMMS STEM 2（Venus Book）科學探究拓展 -->
+      <section id="viewStem" class="view-panel" aria-label="STEM 拓展">
+        <div class="stem-scroll">
+          <div class="stem-head-bar">
+            <div class="stem-head-left">
+              <span id="stemBookBadge" class="theme-chip">🚀 TEAMMS STEM 2・Venus Book</span>
+              <h2 id="stemLessonHeading">Lesson 1 Classroom &amp; Supplies（p. 1–4）</h2>
+              <div id="stemSkillChips" class="stem-skill-chips"></div>
+            </div>
+            <div class="stem-head-right">
+              <span id="stemLessonProgress" class="progress-chip">0 / 3 任務</span>
+              <button type="button" id="btnStemZhToggle" class="mask-btn" aria-pressed="true">💡 中文輔助：開</button>
+            </div>
+          </div>
+
+          <div class="stem-mission-bar">
+            <button type="button" id="btnStemPrevLesson" class="nav-btn">⬅️ 上一課</button>
+            <div id="stemMissionTabs" class="stem-mission-tabs"></div>
+            <button type="button" id="btnStemNextLesson" class="nav-btn">下一課 ➡️</button>
+          </div>
+
+          <div id="stemMissionStage" class="stem-stage"></div>
+
+          <div class="stem-map-card">
+            <div class="badges-head">
+              <h3>🪐 Venus Book 12 課探險地圖</h3>
+              <span id="stemTotalProgress" class="progress-chip">0 / 36 任務</span>
+            </div>
+            <div id="stemLessonMap" class="stem-lesson-map"></div>
           </div>
         </div>
       </section>
@@ -395,6 +434,7 @@
   </div>
 
   <script src="js/data.js"></script>
+  <script src="js/stem-data.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/writing.js"></script>
   <script src="js/app.js"></script>

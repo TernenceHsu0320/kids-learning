@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sisters-learning-portal-v7';
+const CACHE_NAME = 'sisters-learning-portal-v8';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -37,6 +37,7 @@ const APP_ASSETS = [
   encodeURI('./小二英文互動樂園/manifest.json'),
   encodeURI('./小二英文互動樂園/css/style.css'),
   encodeURI('./小二英文互動樂園/js/data.js'),
+  encodeURI('./小二英文互動樂園/js/stem-data.js'),
   encodeURI('./小二英文互動樂園/js/audio.js'),
   encodeURI('./小二英文互動樂園/js/writing.js'),
   encodeURI('./小二英文互動樂園/js/app.js'),

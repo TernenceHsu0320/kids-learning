@@ -44,10 +44,10 @@ button:active { transform: translateY(1px) scale(0.98); }
 .brand-name { font-size: 17px; font-weight: 900; color: #312E81; }
 .brand-sub { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
 
-.mode-tabs { display: flex; align-items: center; gap: 6px; background: #F1F5F9; padding: 4px; border-radius: 14px; }
+.mode-tabs { display: flex; align-items: center; gap: 4px; background: #F1F5F9; padding: 4px; border-radius: 14px; }
 .mode-tab {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 11px;
-  font-size: 15px; font-weight: 800; color: var(--ink-soft); transition: background 0.18s, color 0.18s;
+  display: inline-flex; align-items: center; gap: 5px; padding: 8px 11px; border-radius: 11px;
+  font-size: 14px; font-weight: 800; color: var(--ink-soft); transition: background 0.18s, color 0.18s; white-space: nowrap;
 }
 .mode-tab.is-active { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28); }
 
@@ -291,6 +291,154 @@ button:active { transform: translateY(1px) scale(0.98); }
 .badge-name { font-size: 12px; font-weight: 800; margin-top: 2px; }
 .badge-score { font-size: 11px; color: #B45309; font-weight: 800; }
 
+/* 模式 5：TEAMMS STEM 2（Venus Book）科學探究拓展 */
+.stem-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; }
+.stem-head-bar {
+  background: linear-gradient(135deg, #FFFFFF 0%, #EEF2FF 60%, #ECFEFF 100%);
+  border: 2px solid #C7D2FE; border-radius: 20px; padding: 12px 18px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.stem-head-left { display: flex; flex-direction: column; gap: 6px; min-width: 240px; flex: 1; }
+.stem-head-left h2 { margin: 0; font-size: 20px; font-weight: 900; color: #1E293B; }
+.stem-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stem-skill-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.stem-skill-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; border: 1.5px solid transparent;
+  background: var(--sk-bg, #EEF2FF); color: var(--sk-color, #4F46E5);
+}
+.stem-skill-chip:hover { border-color: var(--sk-color, #4F46E5); }
+
+.stem-mission-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 16px; padding: 8px 12px;
+}
+.stem-mission-tabs { display: flex; gap: 8px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.stem-mission-tab {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 12px;
+  background: #F1F5F9; border: 2px solid transparent; font-size: 14px; font-weight: 800; color: var(--ink-soft);
+}
+.stem-mission-tab.is-active { background: #4F46E5; color: #FFFFFF; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25); }
+.stem-mission-tab.is-solved { border-color: #10B981; }
+.stem-mission-tab.is-solved:not(.is-active) { background: #ECFDF5; color: #047857; }
+
+.stem-stage {
+  background: var(--surface); border: 2px solid var(--border); border-radius: 22px; box-shadow: var(--shadow);
+  padding: 16px 20px; display: flex; flex-direction: column; gap: 14px;
+}
+.stem-prompt-box { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.stem-prompt-texts { flex: 1; min-width: 240px; }
+.stem-prompt-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
+.stem-prompt-en { font-family: var(--font-en); font-size: 21px; font-weight: 900; color: #1E293B; line-height: 1.3; }
+.stem-prompt-zh { font-size: 14px; font-weight: 700; color: var(--ink-soft); margin-top: 4px; }
+.stem-audio-row { display: flex; gap: 6px; flex-shrink: 0; }
+.stem-zh-hidden { display: none !important; }
+
+/* Classify 任務 */
+.stem-bins-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stem-bin {
+  min-height: 150px; padding: 12px; border-radius: 18px;
+  border: 2.5px dashed #CBD5E1; background: #F8FAFC;
+  display: flex; flex-direction: column; gap: 10px; text-align: left; transition: border-color 0.15s, background 0.15s;
+}
+.stem-bin.is-target-ready { border-color: #6366F1; background: #EEF2FF; cursor: pointer; }
+.stem-bin-head { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1.5px solid var(--border); }
+.stem-bin-emoji { font-size: 24px; }
+.stem-bin-en { font-family: var(--font-en); font-size: 16px; font-weight: 900; color: #312E81; }
+.stem-bin-zh { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.stem-bin-items { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; align-content: flex-start; }
+
+.stem-item-pool {
+  display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 16px;
+  background: #F1F5F9; min-height: 60px; align-items: center; justify-content: center;
+}
+.stem-item-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 14px;
+  background: #FFFFFF; border: 2px solid #CBD5E1; box-shadow: 0 3px 0 #CBD5E1;
+  font-size: 15px; font-weight: 800; color: var(--ink);
+}
+.stem-item-chip.is-selected { border-color: #4F46E5; background: #EEF2FF; color: #312E81; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25); }
+.stem-item-chip.is-right { border-color: #059669; background: #D1FAE5; color: #065F46; box-shadow: none; }
+.stem-item-chip.is-wrong { border-color: #DC2626; background: #FEE2E2; color: #991B1B; box-shadow: none; }
+.stem-item-zh { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.stem-action-bar { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.stem-action-bar .speak-main-btn { flex: 0 0 auto; padding: 10px 22px; }
+
+/* Data Chart 任務 */
+.stem-chart-card {
+  background: #F8FAFC; border: 1.5px solid var(--border); border-radius: 18px; padding: 14px 18px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.stem-chart-title { font-family: var(--font-en); font-size: 16px; font-weight: 900; color: #312E81; }
+.stem-chart-sub { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-left: 6px; }
+.stem-bar-row { display: grid; grid-template-columns: 112px 1fr 68px; align-items: center; gap: 10px; }
+.stem-bar-label { font-family: var(--font-en); font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.stem-bar-track { height: 26px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }
+.stem-bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+.stem-bar-val { font-family: var(--font-en); font-size: 14px; font-weight: 900; color: var(--ink); text-align: right; white-space: nowrap; }
+
+/* Sequence 任務 */
+.stem-seq-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stem-seq-slot {
+  min-height: 92px; padding: 10px; border-radius: 16px; border: 2.5px dashed #CBD5E1; background: #F8FAFC;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+}
+.stem-seq-slot.is-filled { border-style: solid; border-color: #6366F1; background: #EEF2FF; }
+.stem-seq-slot.is-right { border-color: #059669; background: #D1FAE5; color: #065F46; }
+.stem-seq-slot.is-wrong { border-color: #DC2626; background: #FEE2E2; color: #991B1B; }
+.stem-seq-num { font-size: 11px; font-weight: 900; color: var(--ink-soft); }
+.stem-seq-pool { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stem-seq-card {
+  padding: 12px 14px; border-radius: 14px; background: #FFFFFF; border: 2px solid #C7D2FE; box-shadow: 0 3px 0 #C7D2FE;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+}
+.stem-seq-card.is-used { opacity: 0.28; pointer-events: none; box-shadow: none; }
+.stem-seq-en { font-family: var(--font-en); font-size: 15px; font-weight: 800; color: #1E293B; }
+.stem-seq-zh { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+/* Predict 任務 */
+.stem-clue-banner {
+  background: linear-gradient(135deg, #EEF2FF, #F0FDFA); border: 1.5px solid #C7D2FE; border-radius: 16px;
+  padding: 14px 18px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; text-align: center;
+}
+.stem-clue-emoji { font-size: 40px; letter-spacing: 4px; }
+.stem-clue-en { font-family: var(--font-en); font-size: 17px; font-weight: 900; color: #312E81; }
+.stem-clue-zh { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+
+.stem-options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stem-opt-btn {
+  display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 16px;
+  background: #F8FAFC; border: 2px solid var(--border); text-align: left;
+}
+.stem-opt-btn.is-right { background: #D1FAE5; border-color: #059669; color: #065F46; }
+.stem-opt-btn.is-wrong { background: #FEE2E2; border-color: #DC2626; color: #991B1B; }
+.stem-opt-emoji { font-size: 26px; flex-shrink: 0; }
+.stem-opt-en { font-family: var(--font-en); font-size: 16px; font-weight: 900; }
+.stem-opt-zh { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+.stem-feedback-box {
+  padding: 12px 16px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: #F1F5F9; border: 2px solid var(--border);
+}
+.stem-feedback-box.is-right { background: #ECFDF5; border-color: #10B981; color: #065F46; }
+.stem-feedback-box.is-wrong { background: #FEF2F2; border-color: #EF4444; color: #991B1B; }
+.stem-feedback-texts { flex: 1; min-width: 220px; }
+.stem-feedback-en { font-family: var(--font-en); font-size: 15px; font-weight: 900; }
+.stem-feedback-zh { font-size: 13px; font-weight: 700; margin-top: 2px; opacity: 0.9; }
+
+/* Venus 12 課地圖 */
+.stem-map-card { background: var(--surface); border: 2px solid var(--border); border-radius: 22px; padding: 14px 16px; }
+.stem-lesson-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.stem-map-tile {
+  padding: 10px 8px; border-radius: 14px; background: #F8FAFC; border: 2px solid var(--border);
+  text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.stem-map-tile.is-active { border-color: var(--st-accent, #4F46E5); background: var(--st-bg, #EEF2FF); }
+.stem-map-tile.is-complete { border-color: #10B981; background: #ECFDF5; }
+.stem-map-icon { font-size: 24px; }
+.stem-map-name { font-size: 12px; font-weight: 900; color: var(--ink); }
+.stem-map-prog { font-size: 11px; font-weight: 800; color: var(--ink-soft); }
+
 /* 彈窗 */
 .modal-backdrop, .exit-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 200; }
 .modal-backdrop[hidden], .exit-overlay[hidden] { display: none; }
@@ -339,9 +487,15 @@ button:active { transform: translateY(1px) scale(0.98); }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+@media (max-width: 1024px) {
+  .brand-sub { display: none; }
+  .mode-tab { padding: 7px 9px; font-size: 13px; }
+}
+
 @media (max-width: 900px) {
   .pill-text, .brand-sub, .tab-text { display: none; }
-  .vocab-layout, .spell-layout { grid-template-columns: 1fr; }
+  .vocab-layout, .spell-layout, .stem-bins-grid, .stem-seq-pool, .stem-options-grid { grid-template-columns: 1fr; }
+  .stem-seq-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .phonics-samples, .thinking-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quiz-q-options { grid-template-columns: 1fr; }
 }

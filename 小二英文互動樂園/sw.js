@@ -1,10 +1,11 @@
-const CACHE_NAME = 'g2-english-v2';
+const CACHE_NAME = 'g2-english-v3';
 const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
   './js/data.js',
+  './js/stem-data.js',
   './js/audio.js',
   './js/writing.js',
   './js/app.js',
