@@ -8,17 +8,18 @@
   const RING_CIRCUMFERENCE = 2 * Math.PI * 26;
 
   const DEFAULT_STATE = {
+    defaultsVersion: 2,
     currentIndex: 0,
     mode: 'learn',
     letterCase: 'both', // 'both' | 'upper' | 'lower'
     stickers: {},
     quizScore: 0,
-    crayonColor: '#2579B8',
+    crayonColor: 'rainbow',
     settings: {
       sPenOnly: false,
       restMinutes: 0,
-      speechRate: 0.85,
-      speechPitch: 1.05,
+      speechRate: 0.70,
+      speechPitch: 0.90,
       quizChoices: 3
     }
   };
@@ -42,7 +43,14 @@
       const rawV2 = localStorage.getItem(STORAGE_KEY);
       if (rawV2) {
         const parsed = JSON.parse(rawV2);
+        const isOldDefaults = (parsed.defaultsVersion || 1) < 2;
+        const mergedSettings = { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) };
+        if (isOldDefaults) {
+          mergedSettings.speechRate = 0.70;
+          mergedSettings.speechPitch = 0.90;
+        }
         return {
+          defaultsVersion: 2,
           currentIndex: typeof parsed.currentIndex === 'number'
             ? Math.max(0, Math.min((window.ABC_DATA || []).length - 1, parsed.currentIndex))
             : 0,
@@ -50,14 +58,20 @@
           letterCase: ['both', 'upper', 'lower'].includes(parsed.letterCase) ? parsed.letterCase : 'both',
           stickers: parsed.stickers && typeof parsed.stickers === 'object' ? parsed.stickers : {},
           quizScore: typeof parsed.quizScore === 'number' ? parsed.quizScore : 0,
-          crayonColor: typeof parsed.crayonColor === 'string' ? parsed.crayonColor : '#2579B8',
-          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
+          crayonColor: isOldDefaults
+            ? 'rainbow'
+            : (typeof parsed.crayonColor === 'string' ? parsed.crayonColor : 'rainbow'),
+          settings: mergedSettings
         };
       }
       const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (rawV1) {
         const old = JSON.parse(rawV1);
+        const mergedOldSettings = { ...DEFAULT_STATE.settings, ...(old.settings || {}) };
+        mergedOldSettings.speechRate = 0.70;
+        mergedOldSettings.speechPitch = 0.90;
         return {
+          defaultsVersion: 2,
           currentIndex: typeof old.currentIndex === 'number'
             ? Math.max(0, Math.min((window.ABC_DATA || []).length - 1, old.currentIndex))
             : 0,
@@ -65,8 +79,8 @@
           letterCase: 'both',
           stickers: old.stickers && typeof old.stickers === 'object' ? old.stickers : {},
           quizScore: typeof old.quizScore === 'number' ? old.quizScore : 0,
-          crayonColor: typeof old.crayonColor === 'string' ? old.crayonColor : '#2579B8',
-          settings: { ...DEFAULT_STATE.settings, ...(old.settings || {}) }
+          crayonColor: 'rainbow',
+          settings: mergedOldSettings
         };
       }
       return cloneDefault();
@@ -249,7 +263,7 @@
       },
       onPalmIgnored() { showPalmToast('✏️ 目前為 S Pen 模式喔'); }
     });
-    board.setColor(state.crayonColor || '#2579B8');
+    board.setColor(state.crayonColor || 'rainbow');
     board.setSPenOnly(state.settings.sPenOnly);
     document.querySelectorAll('.crayon-dot').forEach((dot) => {
       dot.classList.toggle('is-selected', dot.dataset.color === state.crayonColor);
@@ -716,6 +730,7 @@
     if (window.SoundEngine) {
       window.SoundEngine.init({ rate: state.settings.speechRate, pitch: state.settings.speechPitch });
     }
+    saveState();
     initTracingBoard();
     updateSPenBadge();
     updateStickerTopCount();

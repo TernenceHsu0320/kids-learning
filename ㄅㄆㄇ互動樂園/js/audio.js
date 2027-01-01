@@ -11,9 +11,9 @@
     ctx: null,
     voices: [],
     preferredVoice: null,
-    rate: 0.82,
-    pitch: 1.05,
-    pronunciationMode: 'homophone', // 'homophone' | 'native'
+    rate: 0.70,
+    pitch: 0.90,
+    pronunciationMode: 'native', // 'homophone' | 'native'
     muted: false,
     dbPromise: null,
     recordingKeys: new Set(),

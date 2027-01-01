@@ -136,7 +136,7 @@
       this.liveTrail = []; // 手指即時跟隨的小蠟筆尾跡
 
       this.color = '#FF6B6B';
-      this.isRainbow = false;
+      this.isRainbow = true;
       this.sPenOnly = false;
 
       // 示範動畫狀態

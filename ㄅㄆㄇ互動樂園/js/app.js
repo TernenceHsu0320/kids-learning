@@ -13,17 +13,18 @@
   };
 
   const DEFAULT_STATE = {
+    defaultsVersion: 2,
     currentIndex: 0,
     mode: 'learn', // 'learn' | 'quiz' | 'stickers'
     stickers: {},  // { '01_b': 2, ... }
     quizScore: 0,
-    crayonColor: '#FF6B6B',
+    crayonColor: 'rainbow',
     settings: {
       sPenOnly: false,
       restMinutes: 0,
-      speechRate: 0.82,
-      speechPitch: 1.05,
-      pronunciationMode: 'homophone',
+      speechRate: 0.70,
+      speechPitch: 0.90,
+      pronunciationMode: 'native',
       quizChoices: 3
     }
   };
@@ -51,18 +52,28 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return cloneDefault();
       const parsed = JSON.parse(raw);
+      const isOldDefaults = (parsed.defaultsVersion || 1) < 2;
+      const mergedSettings = {
+        ...DEFAULT_STATE.settings,
+        ...(parsed.settings || {})
+      };
+      if (isOldDefaults) {
+        mergedSettings.speechRate = 0.70;
+        mergedSettings.speechPitch = 0.90;
+        mergedSettings.pronunciationMode = 'native';
+      }
       return {
+        defaultsVersion: 2,
         currentIndex: typeof parsed.currentIndex === 'number'
           ? Math.max(0, Math.min((window.BOPOMOFO_DATA || []).length - 1, parsed.currentIndex))
           : 0,
         mode: ['learn', 'quiz', 'stickers'].includes(parsed.mode) ? parsed.mode : 'learn',
         stickers: parsed.stickers && typeof parsed.stickers === 'object' ? parsed.stickers : {},
         quizScore: typeof parsed.quizScore === 'number' ? parsed.quizScore : 0,
-        crayonColor: typeof parsed.crayonColor === 'string' ? parsed.crayonColor : '#FF6B6B',
-        settings: {
-          ...DEFAULT_STATE.settings,
-          ...(parsed.settings || {})
-        }
+        crayonColor: isOldDefaults
+          ? 'rainbow'
+          : (typeof parsed.crayonColor === 'string' ? parsed.crayonColor : 'rainbow'),
+        settings: mergedSettings
       };
     } catch (e) {
       return cloneDefault();
@@ -265,7 +276,7 @@
       }
     });
 
-    board.setColor(state.crayonColor || '#FF6B6B');
+    board.setColor(state.crayonColor || 'rainbow');
     board.setSPenOnly(state.settings.sPenOnly);
 
     document.querySelectorAll('.crayon-dot').forEach((dot) => {
@@ -523,7 +534,7 @@
       btn.classList.toggle('is-active', Number(btn.dataset.val) === Number(state.settings.quizChoices));
     });
     els.optPronunciationMode.querySelectorAll('.seg-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.val === (state.settings.pronunciationMode || 'homophone'));
+      btn.classList.toggle('is-active', btn.dataset.val === (state.settings.pronunciationMode || 'native'));
     });
   }
 
@@ -920,9 +931,10 @@
       window.SoundEngine.init({
         rate: state.settings.speechRate,
         pitch: state.settings.speechPitch,
-        pronunciationMode: state.settings.pronunciationMode || 'homophone'
+        pronunciationMode: state.settings.pronunciationMode || 'native'
       });
     }
+    saveState();
     initTracingBoard();
     updateSPenBadge();
     updateStickerTopCount();

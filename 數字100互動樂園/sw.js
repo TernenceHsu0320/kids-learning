@@ -1,4 +1,4 @@
-const CACHE_NAME = 'numbers100-playground-v1';
+const CACHE_NAME = 'numbers100-playground-v2';
 const APP_ASSETS = [
   './',
   './index.html',

@@ -7,18 +7,19 @@
   const RING_CIRCUMFERENCE = 2 * Math.PI * 26;
 
   const DEFAULT_STATE = {
+    defaultsVersion: 2,
     currentIndex: 0,
     mode: 'learn',
     stickers: {},
     quizScore: 0,
-    crayonColor: '#1F8F5F',
+    crayonColor: 'rainbow',
     settings: {
       rangeMax: 10,     // 預設 1–10 最適合幼稚園小班
       langMode: 'zh',   // 'zh' | 'en'
       sPenOnly: false,
       restMinutes: 0,
-      speechRate: 0.85,
-      speechPitch: 1.05,
+      speechRate: 0.70,
+      speechPitch: 0.90,
       quizChoices: 3
     }
   };
@@ -43,13 +44,22 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return cloneDefault();
       const p = JSON.parse(raw);
+      const isOldDefaults = (p.defaultsVersion || 1) < 2;
+      const mergedSettings = { ...DEFAULT_STATE.settings, ...(p.settings || {}) };
+      if (isOldDefaults) {
+        mergedSettings.speechRate = 0.70;
+        mergedSettings.speechPitch = 0.90;
+      }
       return {
+        defaultsVersion: 2,
         currentIndex: typeof p.currentIndex === 'number' ? Math.max(0, Math.min(99, p.currentIndex)) : 0,
         mode: ['learn', 'quiz', 'stickers'].includes(p.mode) ? p.mode : 'learn',
         stickers: p.stickers && typeof p.stickers === 'object' ? p.stickers : {},
         quizScore: typeof p.quizScore === 'number' ? p.quizScore : 0,
-        crayonColor: typeof p.crayonColor === 'string' ? p.crayonColor : '#1F8F5F',
-        settings: { ...DEFAULT_STATE.settings, ...(p.settings || {}) }
+        crayonColor: isOldDefaults
+          ? 'rainbow'
+          : (typeof p.crayonColor === 'string' ? p.crayonColor : 'rainbow'),
+        settings: mergedSettings
       };
     } catch (e) { return cloneDefault(); }
   }
@@ -297,7 +307,7 @@
       },
       onPalmIgnored() { showPalmToast('✏️ 目前為 S Pen 模式喔'); }
     });
-    board.setColor(state.crayonColor || '#1F8F5F');
+    board.setColor(state.crayonColor || 'rainbow');
     board.setSPenOnly(state.settings.sPenOnly);
     document.querySelectorAll('.crayon-dot').forEach((d) => {
       d.classList.toggle('is-selected', d.dataset.color === state.crayonColor);
@@ -762,6 +772,7 @@
         langMode: state.settings.langMode
       });
     }
+    saveState();
     initTracingBoard();
     updateSPenBadge();
     updateStickerTopCount();

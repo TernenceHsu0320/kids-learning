@@ -132,7 +132,7 @@
       this.liveTrail = [];
 
       this.color = '#2579B8';
-      this.isRainbow = false;
+      this.isRainbow = true;
       this.sPenOnly = false;
 
       this.demoActive = false;

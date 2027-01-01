@@ -10,8 +10,8 @@
     ctx: null,
     zhVoice: null,
     enVoice: null,
-    rate: 0.85,
-    pitch: 1.05,
+    rate: 0.70,
+    pitch: 0.90,
     langMode: 'zh', // 'zh' | 'en'
     muted: false,
     dbPromise: null,
