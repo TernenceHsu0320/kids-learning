@@ -137,42 +137,89 @@
       ctx.fillStyle = '#FFFEFA';
       ctx.fillRect(0, 0, w, h);
 
-      // 四線格（頂線 22%、中線 47%、底線 72%、下伸線 89%）
-      const yTop = h * 0.22;
-      const yMid = h * 0.47;
-      const yBase = h * 0.72;
-      const yDesc = h * 0.89;
-
-      const drawLine = (y, color, lw, dash) => {
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = lw;
-        if (dash) ctx.setLineDash(dash);
-        ctx.beginPath();
-        ctx.moveTo(14, y);
-        ctx.lineTo(w - 14, y);
-        ctx.stroke();
-        ctx.restore();
+      // 四線格繪製工具（單行或雙行句子共用）
+      const drawFourLines = (yTop, yMid, yBase, yDesc) => {
+        const drawLine = (y, color, lw, dash) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lw;
+          if (dash) ctx.setLineDash(dash);
+          ctx.beginPath();
+          ctx.moveTo(14, y);
+          ctx.lineTo(w - 14, y);
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawLine(yTop, '#C7DDF6', 2, null);
+        drawLine(yMid, '#B8D0EC', 1.8, [9, 7]);
+        drawLine(yBase, '#F2AAB8', 2.5, null);
+        drawLine(yDesc, '#E2D9C8', 1.6, [7, 7]);
       };
 
-      drawLine(yTop, '#C7DDF6', 2, null);
-      drawLine(yMid, '#B8D0EC', 1.8, [9, 7]);
-      drawLine(yBase, '#F2AAB8', 2.5, null);
-      drawLine(yDesc, '#E2D9C8', 1.6, [7, 7]);
+      const splitIntoTwoLines = (text) => {
+        const words = text.trim().split(/\s+/);
+        if (words.length < 2) return [text];
+        const mid = text.length / 2;
+        let bestIdx = 1;
+        let bestDiff = Infinity;
+        for (let i = 1; i < words.length; i += 1) {
+          const left = words.slice(0, i).join(' ');
+          const diff = Math.abs(left.length - mid);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = i;
+          }
+        }
+        return [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')];
+      };
 
-      // 淡色單字描寫底稿
-      if (this.showGuide && this.word) {
-        const len = Math.max(1, this.word.length);
-        const maxFontByH = (yBase - yTop) * 1.38;
-        const maxFontByW = (w - 48) / (len * 0.62);
-        const fontSize = Math.max(36, Math.min(maxFontByH, maxFontByW, 132));
-        ctx.save();
-        ctx.font = `700 ${Math.round(fontSize)}px "Segoe UI", "Trebuchet MS", "Noto Sans TC", sans-serif`;
-        ctx.fillStyle = 'rgba(100, 116, 139, 0.24)';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillText(this.word, w / 2, yBase);
-        ctx.restore();
+      const useTwoRows = Boolean(this.word && this.word.includes(' ') && this.word.length > 16);
+
+      if (useTwoRows) {
+        const rows = [
+          { yTop: h * 0.11, yMid: h * 0.24, yBase: h * 0.37, yDesc: h * 0.45 },
+          { yTop: h * 0.56, yMid: h * 0.69, yBase: h * 0.82, yDesc: h * 0.90 }
+        ];
+        rows.forEach((r) => drawFourLines(r.yTop, r.yMid, r.yBase, r.yDesc));
+
+        if (this.showGuide && this.word) {
+          const lines = splitIntoTwoLines(this.word);
+          const maxLen = Math.max(1, ...lines.map((ln) => ln.length));
+          const maxFontByH = (rows[0].yBase - rows[0].yTop) * 1.32;
+          const maxFontByW = (w - 44) / (maxLen * 0.56);
+          const fontSize = Math.max(22, Math.min(maxFontByH, maxFontByW, 68));
+          ctx.save();
+          ctx.font = `700 ${Math.round(fontSize)}px "Segoe UI", "Trebuchet MS", "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.24)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          lines.forEach((ln, idx) => {
+            if (rows[idx]) ctx.fillText(ln, w / 2, rows[idx].yBase);
+          });
+          ctx.restore();
+        }
+      } else {
+        // 單行四線格（頂線 22%、中線 47%、底線 72%、下伸線 89%）
+        const yTop = h * 0.22;
+        const yMid = h * 0.47;
+        const yBase = h * 0.72;
+        const yDesc = h * 0.89;
+        drawFourLines(yTop, yMid, yBase, yDesc);
+
+        // 淡色單字或短句描寫底稿
+        if (this.showGuide && this.word) {
+          const len = Math.max(1, this.word.length);
+          const maxFontByH = (yBase - yTop) * 1.38;
+          const maxFontByW = (w - 48) / (len * 0.60);
+          const fontSize = Math.max(28, Math.min(maxFontByH, maxFontByW, 132));
+          ctx.save();
+          ctx.font = `700 ${Math.round(fontSize)}px "Segoe UI", "Trebuchet MS", "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.24)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText(this.word, w / 2, yBase);
+          ctx.restore();
+        }
       }
 
       // 透明墨水層

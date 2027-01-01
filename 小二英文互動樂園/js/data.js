@@ -485,4 +485,276 @@
     });
   });
   window.G2_ALL_WORDS = allWords;
+
+  // 逐字自然發音規則（依優先順序比對每個單字）
+  const PHONICS_RULES = [
+    {
+      pattern: 'oo', title: '雙母音 oo', tip: '長音 oo 唸「嗚」（zoo, moon）；短音 oo 較輕短（book, cook）。',
+      words: ['book', 'cook', 'foot', 'tooth', 'school', 'zoo', 'bedroom', 'bathroom'],
+      samples: [
+        { word: 'book', split: 'b · oo · k', zh: '書本', emoji: '📘' },
+        { word: 'cook', split: 'c · oo · k', zh: '煮飯', emoji: '🍳' },
+        { word: 'zoo', split: 'z · oo', zh: '動物園', emoji: '🦒' },
+        { word: 'moon', split: 'm · oo · n', zh: '月亮', emoji: '🌙' }
+      ]
+    },
+    {
+      pattern: 'ee / ea', title: '長母音 ee / ea', tip: '兩個母音走在一起，常唸長音「一」/iː/，像 tree 和 read。',
+      words: ['green', 'sleep', 'teacher', 'read', 'ear'],
+      samples: [
+        { word: 'tree', split: 'tr · ee', zh: '大樹', emoji: '🌳' },
+        { word: 'bee', split: 'b · ee', zh: '蜜蜂', emoji: '🐝' },
+        { word: 'read', split: 'r · ea · d', zh: '閱讀', emoji: '📖' },
+        { word: 'sea', split: 's · ea', zh: '大海', emoji: '🌊' }
+      ]
+    },
+    {
+      pattern: 'ea (short)', title: '短音 ea', tip: '少數 ea 會唸短母音「ㄝ」/e/，像 head 和 bread！',
+      words: ['head', 'bread'],
+      samples: [
+        { word: 'head', split: 'h · ea · d', zh: '頭', emoji: '🙂' },
+        { word: 'bread', split: 'br · ea · d', zh: '麵包', emoji: '🍞' },
+        { word: 'bed', split: 'b · e · d', zh: '床', emoji: '🛏️' },
+        { word: 'red', split: 'r · e · d', zh: '紅色', emoji: '🔴' }
+      ]
+    },
+    {
+      pattern: 'ch', title: '雙子音 ch', tip: 'c 和 h 合起來唸「ㄑ」，像火車啟動的聲音！',
+      words: ['chair', 'kitchen'],
+      samples: [
+        { word: 'chair', split: 'ch · air', zh: '椅子', emoji: '🪑' },
+        { word: 'chip', split: 'ch · i · p', zh: '洋芋片', emoji: '🍟' },
+        { word: 'chin', split: 'ch · i · n', zh: '下巴', emoji: '😊' },
+        { word: 'chicken', split: 'ch · i · cken', zh: '小雞', emoji: '🐔' }
+      ]
+    },
+    {
+      pattern: 'sh', title: '雙子音 sh', tip: 's 和 h 合起來像叫人安靜的「噓～」音。',
+      words: ['fish', 'shirt', 'shorts', 'shoes', 'ship'],
+      samples: [
+        { word: 'ship', split: 'sh · i · p', zh: '輪船', emoji: '🚢' },
+        { word: 'fish', split: 'f · i · sh', zh: '魚', emoji: '🐟' },
+        { word: 'shop', split: 'sh · o · p', zh: '商店', emoji: '🏪' },
+        { word: 'shoe', split: 'sh · oe', zh: '鞋子', emoji: '👟' }
+      ]
+    },
+    {
+      pattern: 'th', title: '雙子音 th', tip: '舌尖輕碰門牙吹氣（thin, bath）或微震動（this, mother）。',
+      words: ['father', 'mother', 'brother'],
+      samples: [
+        { word: 'this', split: 'th · i · s', zh: '這個', emoji: '👇' },
+        { word: 'thin', split: 'th · i · n', zh: '瘦的', emoji: '📏' },
+        { word: 'math', split: 'm · a · th', zh: '數學', emoji: '➕' },
+        { word: 'bath', split: 'b · a · th', zh: '洗澡', emoji: '🛁' }
+      ]
+    },
+    {
+      pattern: 'ph', title: '雙子音 ph', tip: 'p 和 h 牽手時，常發「ㄈ」/f/ 的聲音，像 elephant！',
+      words: ['elephant'],
+      samples: [
+        { word: 'phone', split: 'ph · o_e · n', zh: '電話', emoji: '📱' },
+        { word: 'photo', split: 'ph · o · to', zh: '照片', emoji: '📷' },
+        { word: 'elephant', split: 'el · e · phant', zh: '大象', emoji: '🐘' },
+        { word: 'dolphin', split: 'dol · ph · in', zh: '海豚', emoji: '🐬' }
+      ]
+    },
+    {
+      pattern: 'ai / ay', title: '長母音 ai / ay', tip: 'ai（字中）與 ay（字尾）都唸長母音「ㄟ」/eɪ/。',
+      words: ['rainy', 'train', 'crayon'],
+      samples: [
+        { word: 'rain', split: 'r · ai · n', zh: '雨', emoji: '🌧️' },
+        { word: 'train', split: 'tr · ai · n', zh: '火車', emoji: '🚂' },
+        { word: 'play', split: 'pl · ay', zh: '玩耍', emoji: '🎮' },
+        { word: 'day', split: 'd · ay', zh: '一天', emoji: '☀️' }
+      ]
+    },
+    {
+      pattern: 'ow (long)', title: '長母音 ow', tip: 'ow 在字尾常唸長音「ㄡ」/oʊ/，像 snow 和 window！',
+      words: ['yellow', 'snowy', 'window'],
+      samples: [
+        { word: 'snow', split: 'sn · ow', zh: '雪', emoji: '❄️' },
+        { word: 'window', split: 'win · dow', zh: '窗戶', emoji: '🪟' },
+        { word: 'slow', split: 'sl · ow', zh: '慢的', emoji: '🐢' },
+        { word: 'bowl', split: 'b · ow · l', zh: '碗', emoji: '🥣' }
+      ]
+    },
+    {
+      pattern: 'ou / ow', title: '雙母音 ou / ow', tip: '嘴巴從「ㄚ」滑向「ㄨ」唸 /aʊ/，像 cloud 和 house！',
+      words: ['cloudy', 'mouth'],
+      samples: [
+        { word: 'cloud', split: 'cl · ou · d', zh: '雲朵', emoji: '☁️' },
+        { word: 'house', split: 'h · ou · se', zh: '房子', emoji: '🏠' },
+        { word: 'mouth', split: 'm · ou · th', zh: '嘴巴', emoji: '👄' },
+        { word: 'cow', split: 'c · ow', zh: '乳牛', emoji: '🐮' }
+      ]
+    },
+    {
+      pattern: 'a_e / a', title: '長母音 a_e（魔法 e）', tip: '字尾 e 不發音或開音節時，讓 a 唸字母本音 /eɪ/！',
+      words: ['cake', 'game', 'plane', 'table', 'square', 'eraser', 'baby'],
+      samples: [
+        { word: 'cake', split: 'c · a_e · k', zh: '蛋糕', emoji: '🎂' },
+        { word: 'game', split: 'g · a_e · m', zh: '遊戲', emoji: '🎮' },
+        { word: 'lake', split: 'l · a_e · k', zh: '湖泊', emoji: '🏞️' },
+        { word: 'plane', split: 'pl · a_e · n', zh: '飛機', emoji: '✈️' }
+      ]
+    },
+    {
+      pattern: 'i_e', title: '長母音 i_e（魔法 e）', tip: '字尾 e 不發音，把前面的 i 變成字母本音 /aɪ/！',
+      words: ['bike', 'kite', 'rice', 'write'],
+      samples: [
+        { word: 'kite', split: 'k · i_e · t', zh: '風箏', emoji: '🪁' },
+        { word: 'bike', split: 'b · i_e · k', zh: '腳踏車', emoji: '🚲' },
+        { word: 'nine', split: 'n · i_e · n', zh: '九', emoji: '9️⃣' },
+        { word: 'time', split: 't · i_e · m', zh: '時間', emoji: '⏰' }
+      ]
+    },
+    {
+      pattern: 'Long i', title: '長母音 i', tip: '這裡的 i / eye 唸字母本音「ㄞ」/aɪ/，記得拉長一點。',
+      words: ['eye', 'triangle', 'library', 'lion', 'violin'],
+      samples: [
+        { word: 'lion', split: 'li · on', zh: '獅子', emoji: '🦁' },
+        { word: 'kite', split: 'k · i_e · t', zh: '風箏', emoji: '🪁' },
+        { word: 'eye', split: 'e · y · e', zh: '眼睛', emoji: '👁️' },
+        { word: 'hi', split: 'h · i', zh: '嗨', emoji: '👋' }
+      ]
+    },
+    {
+      pattern: 'o_e / oa', title: '長母音 o_e / oa', tip: 'o_e、oa 或開音節 o 都常唸字母本音「ㄡ」/oʊ/！',
+      words: ['nose', 'coat', 'sofa', 'cold', 'robot'],
+      samples: [
+        { word: 'home', split: 'h · o_e · m', zh: '家', emoji: '🏠' },
+        { word: 'nose', split: 'n · o_e · s', zh: '鼻子', emoji: '👃' },
+        { word: 'coat', split: 'c · oa · t', zh: '外套', emoji: '🧥' },
+        { word: 'boat', split: 'b · oa · t', zh: '小船', emoji: '⛵' }
+      ]
+    },
+    {
+      pattern: 'ar', title: 'r 控制母音 ar', tip: 'a 碰到 r 會唸像「阿～爾」/ɑːr/，像汽車 car！',
+      words: ['car', 'park', 'marker', 'arm', 'guitar'],
+      samples: [
+        { word: 'car', split: 'c · ar', zh: '汽車', emoji: '🚗' },
+        { word: 'park', split: 'p · ar · k', zh: '公園', emoji: '🏞️' },
+        { word: 'star', split: 'st · ar', zh: '星星', emoji: '⭐' },
+        { word: 'arm', split: 'ar · m', zh: '手臂', emoji: '💪' }
+      ]
+    },
+    {
+      pattern: 'er / ir / ur', title: 'r 控制母音 er / ir / ur', tip: 'er、ir、ur 都會唸輕輕的捲舌「ㄦ」音 /ɜːr/ 或 /ər/。',
+      words: ['ruler', 'tiger', 'sister', 'water', 'winter', 'bird', 'skirt', 'girl', 'circle', 'purple'],
+      samples: [
+        { word: 'bird', split: 'b · ir · d', zh: '小鳥', emoji: '🐦' },
+        { word: 'girl', split: 'g · ir · l', zh: '女孩', emoji: '👧' },
+        { word: 'ruler', split: 'ru · ler', zh: '尺', emoji: '📏' },
+        { word: 'purple', split: 'pur · ple', zh: '紫色', emoji: '🟣' }
+      ]
+    },
+    {
+      pattern: 'or', title: 'r 控制母音 or', tip: 'o 碰到 r 常唸圓唇的「喔爾」/ɔːr/（warm 也是這個音喔）。',
+      words: ['door', 'orange', 'warm'],
+      samples: [
+        { word: 'door', split: 'd · oor', zh: '門', emoji: '🚪' },
+        { word: 'fork', split: 'f · or · k', zh: '叉子', emoji: '🍴' },
+        { word: 'corn', split: 'c · or · n', zh: '玉米', emoji: '🌽' },
+        { word: 'orange', split: 'or · ange', zh: '橘色', emoji: '🟠' }
+      ]
+    },
+    {
+      pattern: 'oy / oi', title: '雙母音 oy / oi', tip: '從「喔」滑向「一」唸 /ɔɪ/，像 boy 和 toy！',
+      words: ['boy'],
+      samples: [
+        { word: 'boy', split: 'b · oy', zh: '男孩', emoji: '🧒' },
+        { word: 'toy', split: 't · oy', zh: '玩具', emoji: '🧸' },
+        { word: 'joy', split: 'j · oy', zh: '喜悅', emoji: '😄' },
+        { word: 'coin', split: 'c · oi · n', zh: '硬幣', emoji: '🪙' }
+      ]
+    },
+    {
+      pattern: 'aw / all', title: '母音組合 aw / all', tip: 'aw 和 all（以及 doll）都唸圓唇長音 /ɔː/ 或 /ɑː/。',
+      words: ['draw', 'ball', 'doll'],
+      samples: [
+        { word: 'draw', split: 'dr · aw', zh: '畫畫', emoji: '🎨' },
+        { word: 'saw', split: 's · aw', zh: '看見(過去式)', emoji: '👀' },
+        { word: 'ball', split: 'b · all', zh: '球', emoji: '⚽' },
+        { word: 'tall', split: 't · all', zh: '高的', emoji: '🦒' }
+      ]
+    },
+    {
+      pattern: 'ue / ui', title: '長母音 ue / ui', tip: 'ue 和 ui 在一起時，常唸長音「嗚」/uː/！',
+      words: ['juice', 'blue'],
+      samples: [
+        { word: 'blue', split: 'bl · ue', zh: '藍色', emoji: '🔵' },
+        { word: 'glue', split: 'gl · ue', zh: '膠水', emoji: '🧴' },
+        { word: 'juice', split: 'j · ui · ce', zh: '果汁', emoji: '🧃' },
+        { word: 'fruit', split: 'fr · ui · t', zh: '水果', emoji: '🍓' }
+      ]
+    },
+    {
+      pattern: 'Short a', title: '短母音 a', tip: '嘴巴張大唸「ㄝ」音，像 apple 和 bag。',
+      words: ['bag', 'cat', 'apple', 'hat', 'pants', 'hand', 'lamp', 'rabbit', 'banana', 'grandma', 'grandpa', 'dance', 'glasses', 'piano', 'pizza'],
+      samples: [
+        { word: 'bag', split: 'b · a · g', zh: '書包', emoji: '🎒' },
+        { word: 'cat', split: 'c · a · t', zh: '貓咪', emoji: '🐱' },
+        { word: 'hat', split: 'h · a · t', zh: '帽子', emoji: '👒' },
+        { word: 'map', split: 'm · a · p', zh: '地圖', emoji: '🗺️' }
+      ]
+    },
+    {
+      pattern: 'Short e', title: '短母音 e', tip: '嘴角微微笑、口型比 a 小一點，唸短促的「ㄝ」。',
+      words: ['red', 'desk', 'bed', 'leg', 'egg', 'pencil', 'friend', 'dress'],
+      samples: [
+        { word: 'red', split: 'r · e · d', zh: '紅色', emoji: '🔴' },
+        { word: 'bed', split: 'b · e · d', zh: '床', emoji: '🛏️' },
+        { word: 'egg', split: 'e · gg', zh: '雞蛋', emoji: '🥚' },
+        { word: 'pen', split: 'p · e · n', zh: '原子筆', emoji: '🖊️' }
+      ]
+    },
+    {
+      pattern: 'Short i', title: '短母音 i', tip: '聲音短又輕快，像 six 和 milk 的中間音。',
+      words: ['pink', 'milk', 'swim', 'sing', 'big', 'six', 'kid', 'pig', 'spring', 'windy'],
+      samples: [
+        { word: 'six', split: 's · i · x', zh: '六', emoji: '6️⃣' },
+        { word: 'pig', split: 'p · i · g', zh: '小豬', emoji: '🐷' },
+        { word: 'milk', split: 'm · i · lk', zh: '牛奶', emoji: '🥛' },
+        { word: 'swim', split: 'sw · i · m', zh: '游泳', emoji: '🏊' }
+      ]
+    },
+    {
+      pattern: 'Short o', title: '短母音 o', tip: '嘴巴呈圓形往下開，唸短音「ㄚ/喔」之間，像 hot。',
+      words: ['dog', 'frog', 'hot', 'clock', 'socks', 'box', 'top', 'monkey'],
+      samples: [
+        { word: 'dog', split: 'd · o · g', zh: '狗狗', emoji: '🐶' },
+        { word: 'hot', split: 'h · o · t', zh: '熱的', emoji: '🔥' },
+        { word: 'box', split: 'b · o · x', zh: '盒子', emoji: '📦' },
+        { word: 'socks', split: 's · o · cks', zh: '襪子', emoji: '🧦' }
+      ]
+    },
+    {
+      pattern: 'Short u', title: '短母音 u', tip: '嘴巴微放鬆發出短促的「ㄚ」，像 sun 和 run。',
+      words: ['sun', 'sunny', 'run', 'jump', 'drum', 'bus', 'puzzle', 'duck', 'cup'],
+      samples: [
+        { word: 'sun', split: 's · u · n', zh: '太陽', emoji: '☀️' },
+        { word: 'run', split: 'r · u · n', zh: '跑步', emoji: '🏃' },
+        { word: 'bus', split: 'b · u · s', zh: '公車', emoji: '🚌' },
+        { word: 'cup', split: 'c · u · p', zh: '杯子', emoji: '🥤' }
+      ]
+    }
+  ];
+
+  const WORD_PHONICS_MAP = {};
+  PHONICS_RULES.forEach((rule) => {
+    rule.words.forEach((w) => {
+      WORD_PHONICS_MAP[w.toLowerCase()] = {
+        pattern: rule.pattern,
+        title: rule.title,
+        tip: rule.tip,
+        samples: rule.samples
+      };
+    });
+  });
+
+  window.getWordPhonics = function (wordObj, unit) {
+    const key = wordObj && wordObj.word ? String(wordObj.word).trim().toLowerCase() : '';
+    if (key && WORD_PHONICS_MAP[key]) return WORD_PHONICS_MAP[key];
+    return unit && unit.phonics ? unit.phonics : PHONICS_RULES[PHONICS_RULES.length - 1];
+  };
 })();

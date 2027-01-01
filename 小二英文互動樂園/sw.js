@@ -1,4 +1,4 @@
-const CACHE_NAME = 'g2-english-v1';
+const CACHE_NAME = 'g2-english-v2';
 const APP_ASSETS = [
   './',
   './index.html',

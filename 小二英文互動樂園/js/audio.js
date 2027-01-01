@@ -133,6 +133,16 @@
       return Boolean(this.recordedBlobs[key]);
     },
 
+    getClipCount() {
+      return Object.keys(this.recordedBlobs).length;
+    },
+
+    clearAllClips() {
+      this.stop();
+      this.cancelRecord();
+      this.recordedBlobs = {};
+    },
+
     async startRecord(key) {
       if (!this.canRecord()) {
         throw new Error('此環境無法開啟麥克風（請確認使用 https:// 網址並允許麥克風權限）。');

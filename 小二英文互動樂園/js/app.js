@@ -24,6 +24,9 @@
   const state = loadState();
   const els = {};
   let wordPad = null;
+  let sentencePad = null;
+  let activeSentDlg = null;
+  let activeSentSide = 'q'; // 'q' | 'a'
   let maskZh = false;
   let maskEn = false;
   let quizScope = 'unit';
@@ -31,6 +34,7 @@
   let spellState = { letters: [], placed: [], used: [] };
   let activeDlgRecKey = null;
   let palmTimer = null;
+  let sentPalmTimer = null;
 
   function loadState() {
     try {
@@ -74,15 +78,18 @@
       'btnSpeakExample', 'vocabExample', 'vocabExampleZh',
       'btnVocabPrev', 'btnVocabSpeak', 'btnVocabSlow', 'btnVocabNext',
       'phonicsTitle', 'phonicsTip', 'phonicsSamples',
-      'dlgUnitTitle', 'dialogueList',
+      'dlgUnitTitle', 'dialogueList', 'btnClearRecs', 'recTempCount',
       'thinkingBadge', 'thinkingStatus', 'thinkingPrompt', 'thinkingPromptZh', 'thinkingOptions', 'thinkingFeedback',
       'btnSpellPrev', 'spellIdxLabel', 'btnSpellNext', 'spellEmoji', 'spellZh', 'spellPhonicsHint',
       'btnSpellSpeak', 'btnSpellSlow', 'spellSlots', 'spellTiles', 'spellFeedback', 'btnSpellHint', 'btnSpellClear',
       'chkShowGuide', 'chkSPenWrite', 'btnToolPen', 'btnToolEraser', 'btnWriteUndo', 'btnWriteClear',
-      'wordPadCanvas', 'writePalmToast', 'btnPeekWord', 'peekWordText',
+      'wordPadCanvas', 'writePalmToast', 'btnPeekWord', 'peekWordText', 'btnWritePrev', 'btnWriteSpeak', 'btnWriteNext',
       'btnStartQuiz', 'quizStage', 'badgesSummary', 'badgesGrid',
       'wrongModal', 'btnCloseWrong', 'wrongList', 'btnClearWrong', 'btnQuizWrong',
-      'settingsModal', 'btnCloseSettings', 'optRate', 'rateVal', 'optPitch', 'pitchVal', 'optSPenOnly', 'btnTestVoice', 'btnResetAll',
+      'settingsModal', 'btnCloseSettings', 'optRate', 'rateVal', 'optPitch', 'pitchVal', 'optSPenOnly', 'btnTestVoice', 'btnClearRecsSettings', 'btnResetAll',
+      'sentencePadModal', 'btnCloseSentPad', 'btnSentQ', 'btnSentA', 'sentTargetText', 'sentTargetZh',
+      'btnSentSpeak', 'btnSentSlow', 'chkSentGuide', 'chkSentSPen', 'btnSentPen', 'btnSentEraser',
+      'btnSentUndo', 'btnSentClear', 'sentencePadCanvas', 'sentPalmToast', 'btnSentPeek', 'sentPeekText',
       'exitOverlay', 'btnCancelExit'
     ];
     ids.forEach((id) => { els[id] = document.getElementById(id); });
@@ -109,6 +116,35 @@
 
   function updateWrongBadge() {
     els.wrongCountBadge.textContent = String(state.wrongBank.length);
+  }
+
+  function updateRecTempCount() {
+    const count = window.G2Audio && typeof window.G2Audio.getClipCount === 'function'
+      ? window.G2Audio.getClipCount()
+      : 0;
+    if (els.recTempCount) els.recTempCount.textContent = String(count);
+    if (els.btnClearRecs) els.btnClearRecs.disabled = count === 0 && !activeDlgRecKey;
+    if (els.btnClearRecsSettings) els.btnClearRecsSettings.textContent = `🗑️ 清除跟讀錄音 (${count})`;
+  }
+
+  function clearTempRecordings() {
+    const count = window.G2Audio && typeof window.G2Audio.getClipCount === 'function'
+      ? window.G2Audio.getClipCount()
+      : 0;
+    if (count === 0 && !activeDlgRecKey) {
+      window.alert('目前沒有暫存的跟讀錄音檔！');
+      return;
+    }
+    const msg = count > 0
+      ? `確定要清除目前暫存的 ${count} 筆跟讀錄音嗎？`
+      : '確定要停止並清除目前的跟讀錄音嗎？';
+    if (!window.confirm(msg)) return;
+    activeDlgRecKey = null;
+    if (window.G2Audio && typeof window.G2Audio.clearAllClips === 'function') {
+      window.G2Audio.clearAllClips();
+    }
+    updateRecTempCount();
+    if (state.mode === 'dialogue') renderDialogueView();
   }
 
   function addWrong(wordId) {
@@ -239,8 +275,10 @@
     els.btnMaskEn.setAttribute('aria-pressed', maskEn ? 'true' : 'false');
     els.btnMaskZh.setAttribute('aria-pressed', maskZh ? 'true' : 'false');
 
-    // Phonics 小卡
-    const ph = unit.phonics;
+    // 本字自然發音 Phonics 小卡（隨每個單字動態對應）
+    const ph = typeof window.getWordPhonics === 'function'
+      ? window.getWordPhonics(word, unit)
+      : unit.phonics;
     els.phonicsTitle.textContent = `${ph.pattern} ${ph.title}`;
     els.phonicsTip.textContent = ph.tip;
     els.phonicsSamples.innerHTML = '';
@@ -265,14 +303,18 @@
   function renderDialogueView() {
     const unit = getUnit();
     els.dlgUnitTitle.textContent = `U${unit.number} ${unit.title}`;
+    updateRecTempCount();
     els.dialogueList.innerHTML = '';
 
     unit.dialogues.forEach((d, idx) => {
       const card = document.createElement('div');
       card.className = 'dialogue-card';
-      const recKey = `${unit.id}_d${idx}`;
-      const isRecThis = activeDlgRecKey === recKey;
-      const hasClip = window.G2Audio && window.G2Audio.hasClip(recKey);
+      const recKeyQ = `${unit.id}_d${idx}_q`;
+      const recKeyA = `${unit.id}_d${idx}_a`;
+      const isRecQ = activeDlgRecKey === recKeyQ;
+      const isRecA = activeDlgRecKey === recKeyA;
+      const hasClipQ = window.G2Audio && window.G2Audio.hasClip(recKeyQ);
+      const hasClipA = window.G2Audio && window.G2Audio.hasClip(recKeyA);
 
       card.innerHTML = `
         <div class="bubble-row">
@@ -283,6 +325,8 @@
           <div class="bubble-tools">
             <button type="button" class="tool-btn js-q-play">🔊</button>
             <button type="button" class="tool-btn js-q-slow">🐢</button>
+            <button type="button" class="tool-btn js-rec-q${isRecQ ? ' is-recording' : ''}">${isRecQ ? '⏹ 停止' : '🎙️ 跟讀'}</button>
+            ${hasClipQ ? '<button type="button" class="tool-btn js-play-self-q">▶ 聽自己唸</button>' : ''}
           </div>
         </div>
         <div class="bubble-row">
@@ -293,11 +337,16 @@
           <div class="bubble-tools">
             <button type="button" class="tool-btn js-a-play">🔊</button>
             <button type="button" class="tool-btn js-a-slow">🐢</button>
-            <button type="button" class="tool-btn js-rec${isRecThis ? ' is-recording' : ''}">${isRecThis ? '⏹ 停止' : '🎙️ 跟讀'}</button>
-            ${hasClip ? '<button type="button" class="tool-btn js-play-self">▶ 聽自己唸</button>' : ''}
+            <button type="button" class="tool-btn js-rec-a${isRecA ? ' is-recording' : ''}">${isRecA ? '⏹ 停止' : '🎙️ 跟讀'}</button>
+            ${hasClipA ? '<button type="button" class="tool-btn js-play-self-a">▶ 聽自己唸</button>' : ''}
           </div>
         </div>
-        <div class="grammar-tip">💡 Grammar in Use：${d.grammarTip}</div>
+        <div class="dialogue-footer-row">
+          <div class="grammar-tip">💡 Grammar in Use：${d.grammarTip}</div>
+          <div class="dialogue-actions">
+            <button type="button" class="tool-btn btn-write-sentence js-write-sent">✍️ 練習寫句子</button>
+          </div>
+        </div>
       `;
 
       card.querySelector('.js-q-play').addEventListener('click', () => window.G2Audio.speak(d.q));
@@ -305,27 +354,37 @@
       card.querySelector('.js-a-play').addEventListener('click', () => window.G2Audio.speak(d.a));
       card.querySelector('.js-a-slow').addEventListener('click', () => window.G2Audio.speakSlow(d.a));
 
-      card.querySelector('.js-rec').addEventListener('click', async () => {
-        try {
-          if (activeDlgRecKey === recKey) {
-            await window.G2Audio.stopRecord();
+      const bindRecordBtn = (selector, key) => {
+        card.querySelector(selector).addEventListener('click', async () => {
+          try {
+            if (activeDlgRecKey === key) {
+              await window.G2Audio.stopRecord();
+              activeDlgRecKey = null;
+            } else {
+              await window.G2Audio.startRecord(key);
+              activeDlgRecKey = key;
+            }
+            updateRecTempCount();
+            renderDialogueView();
+          } catch (err) {
             activeDlgRecKey = null;
-          } else {
-            await window.G2Audio.startRecord(recKey);
-            activeDlgRecKey = recKey;
+            window.alert(err && err.message ? err.message : '無法啟動麥克風');
+            updateRecTempCount();
+            renderDialogueView();
           }
-          renderDialogueView();
-        } catch (err) {
-          activeDlgRecKey = null;
-          window.alert(err && err.message ? err.message : '無法啟動麥克風');
-          renderDialogueView();
-        }
-      });
+        });
+      };
 
-      const playSelfBtn = card.querySelector('.js-play-self');
-      if (playSelfBtn) {
-        playSelfBtn.addEventListener('click', () => window.G2Audio.playClip(recKey));
-      }
+      bindRecordBtn('.js-rec-q', recKeyQ);
+      bindRecordBtn('.js-rec-a', recKeyA);
+
+      const playSelfQ = card.querySelector('.js-play-self-q');
+      if (playSelfQ) playSelfQ.addEventListener('click', () => window.G2Audio.playClip(recKeyQ));
+
+      const playSelfA = card.querySelector('.js-play-self-a');
+      if (playSelfA) playSelfA.addEventListener('click', () => window.G2Audio.playClip(recKeyA));
+
+      card.querySelector('.js-write-sent').addEventListener('click', () => openSentencePad(d, 'q'));
 
       els.dialogueList.appendChild(card);
     });
@@ -462,8 +521,44 @@
         palmTimer = setTimeout(() => els.writePalmToast.classList.remove('is-visible'), 1300);
       }
     });
+    sentencePad = new window.WordPad(els.sentencePadCanvas, {
+      onPalmIgnored() {
+        els.sentPalmToast.classList.add('is-visible');
+        if (sentPalmTimer) clearTimeout(sentPalmTimer);
+        sentPalmTimer = setTimeout(() => els.sentPalmToast.classList.remove('is-visible'), 1300);
+      }
+    });
     els.chkSPenWrite.checked = Boolean(state.settings.sPenOnly);
+    els.chkSentSPen.checked = Boolean(state.settings.sPenOnly);
     wordPad.setSPenOnly(state.settings.sPenOnly);
+    sentencePad.setSPenOnly(state.settings.sPenOnly);
+  }
+
+  function renderSentencePadTarget() {
+    if (!activeSentDlg) return;
+    const text = activeSentSide === 'a' ? activeSentDlg.a : activeSentDlg.q;
+    const zh = activeSentSide === 'a' ? activeSentDlg.aZh : activeSentDlg.qZh;
+    els.btnSentQ.classList.toggle('is-active', activeSentSide === 'q');
+    els.btnSentA.classList.toggle('is-active', activeSentSide === 'a');
+    els.sentTargetText.textContent = text;
+    els.sentTargetZh.textContent = zh;
+    els.sentPeekText.textContent = text;
+    els.sentPeekText.hidden = true;
+    if (sentencePad) {
+      sentencePad.setShowGuide(els.chkSentGuide.checked);
+      sentencePad.setWord(text, true);
+    }
+  }
+
+  function openSentencePad(dialogueObj, side) {
+    activeSentDlg = dialogueObj;
+    activeSentSide = side === 'a' ? 'a' : 'q';
+    els.chkSentGuide.checked = true;
+    els.chkSentSPen.checked = Boolean(state.settings.sPenOnly);
+    if (sentencePad) sentencePad.setSPenOnly(state.settings.sPenOnly);
+    els.sentencePadModal.hidden = false;
+    renderSentencePadTarget();
+    requestAnimationFrame(() => { if (sentencePad) sentencePad.resize(); });
   }
 
   // ============ 模式 4：闖關測驗 & 徽章 ============
@@ -652,7 +747,10 @@
     els.pitchVal.textContent = Number(state.settings.speechPitch).toFixed(2);
     els.optSPenOnly.checked = Boolean(state.settings.sPenOnly);
     els.chkSPenWrite.checked = Boolean(state.settings.sPenOnly);
+    if (els.chkSentSPen) els.chkSentSPen.checked = Boolean(state.settings.sPenOnly);
     if (wordPad) wordPad.setSPenOnly(state.settings.sPenOnly);
+    if (sentencePad) sentencePad.setSPenOnly(state.settings.sPenOnly);
+    updateRecTempCount();
   }
 
   // ============ 事件綁定 ============
@@ -745,6 +843,64 @@
     els.btnPeekWord.addEventListener('click', () => {
       els.peekWordText.hidden = !els.peekWordText.hidden;
     });
+    const goSpellOffset = (delta) => {
+      const len = getUnit().words.length;
+      state.currentWordIdx = (state.currentWordIdx + delta + len) % len;
+      saveState();
+      renderSpellView();
+    };
+    els.btnWritePrev.addEventListener('click', () => goSpellOffset(-1));
+    els.btnWriteNext.addEventListener('click', () => goSpellOffset(1));
+    els.btnWriteSpeak.addEventListener('click', () => window.G2Audio.speak(getWord().word));
+
+    // 清除暫存錄音
+    els.btnClearRecs.addEventListener('click', clearTempRecordings);
+    els.btnClearRecsSettings.addEventListener('click', clearTempRecordings);
+
+    // 句型手寫彈窗
+    els.btnCloseSentPad.addEventListener('click', () => { els.sentencePadModal.hidden = true; });
+    els.btnSentQ.addEventListener('click', () => { activeSentSide = 'q'; renderSentencePadTarget(); });
+    els.btnSentA.addEventListener('click', () => { activeSentSide = 'a'; renderSentencePadTarget(); });
+    els.btnSentSpeak.addEventListener('click', () => {
+      if (!activeSentDlg) return;
+      window.G2Audio.speak(activeSentSide === 'a' ? activeSentDlg.a : activeSentDlg.q);
+    });
+    els.btnSentSlow.addEventListener('click', () => {
+      if (!activeSentDlg) return;
+      window.G2Audio.speakSlow(activeSentSide === 'a' ? activeSentDlg.a : activeSentDlg.q);
+    });
+    els.chkSentGuide.addEventListener('change', () => {
+      if (sentencePad) sentencePad.setShowGuide(els.chkSentGuide.checked);
+    });
+    els.chkSentSPen.addEventListener('change', () => {
+      state.settings.sPenOnly = els.chkSentSPen.checked;
+      saveState();
+      syncSettingsUI();
+    });
+    document.querySelectorAll('.sent-pen-dot').forEach((d) => {
+      d.addEventListener('click', () => {
+        document.querySelectorAll('.sent-pen-dot').forEach((x) => x.classList.remove('is-selected'));
+        d.classList.add('is-selected');
+        if (sentencePad) sentencePad.setColor(d.dataset.color);
+        els.btnSentPen.classList.add('is-active');
+        els.btnSentEraser.classList.remove('is-active');
+      });
+    });
+    els.btnSentPen.addEventListener('click', () => {
+      if (sentencePad) sentencePad.setTool('pen');
+      els.btnSentPen.classList.add('is-active');
+      els.btnSentEraser.classList.remove('is-active');
+    });
+    els.btnSentEraser.addEventListener('click', () => {
+      if (sentencePad) sentencePad.setTool('eraser');
+      els.btnSentEraser.classList.add('is-active');
+      els.btnSentPen.classList.remove('is-active');
+    });
+    els.btnSentUndo.addEventListener('click', () => { if (sentencePad) sentencePad.undo(); });
+    els.btnSentClear.addEventListener('click', () => { if (sentencePad) sentencePad.clear(); });
+    els.btnSentPeek.addEventListener('click', () => {
+      els.sentPeekText.hidden = !els.sentPeekText.hidden;
+    });
 
     // 測驗
     document.querySelectorAll('.scope-btn').forEach((b) => {
@@ -800,7 +956,7 @@
     });
     els.btnCancelExit.addEventListener('click', () => { els.exitOverlay.hidden = true; });
 
-    [els.wrongModal, els.settingsModal].forEach((m) => {
+    [els.wrongModal, els.settingsModal, els.sentencePadModal].forEach((m) => {
       m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; });
     });
   }
@@ -816,6 +972,7 @@
     cacheElements();
     window.G2Audio.init({ rate: state.settings.speechRate, pitch: state.settings.speechPitch });
     initWordPad();
+    updateRecTempCount();
     bindEvents();
     switchMode(state.mode || 'vocab');
     registerSW();

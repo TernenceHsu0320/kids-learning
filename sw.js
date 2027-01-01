@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sisters-learning-portal-v6';
+const CACHE_NAME = 'sisters-learning-portal-v7';
 const APP_ASSETS = [
   './',
   './index.html',

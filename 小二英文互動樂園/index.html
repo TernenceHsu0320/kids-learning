@@ -120,7 +120,7 @@
             <!-- 自然發音 Phonics 小卡 -->
             <div class="phonics-card">
               <div class="phonics-head">
-                <span class="phonics-tag">🔤 Phonics 自然發音</span>
+                <span class="phonics-tag">🔤 本字自然發音</span>
                 <strong id="phonicsTitle">Short a 短母音 a</strong>
                 <span id="phonicsTip" class="phonics-tip">嘴巴張大唸「ㄝ」音</span>
               </div>
@@ -135,7 +135,10 @@
         <div class="dialogue-scroll">
           <div class="dialogue-head-bar">
             <h2>💬 <span id="dlgUnitTitle">U1 Greetings & Classroom</span> 句型與對話練習</h2>
-            <span class="dialogue-note">點 🔊 聽示範，按「🎙️ 跟讀錄音」錄下自己唸的聲音再聽聽看！（錄音只暫存在平板，不上傳）</span>
+            <div class="dialogue-head-right">
+              <span class="dialogue-note">點 🔊 聽示範，按「🎙️ 跟讀」錄音聽聽看！（只暫存在平板，不上傳）</span>
+              <button type="button" id="btnClearRecs" class="tool-btn is-danger">🗑️ 清除錄音暫存 (<span id="recTempCount">0</span>)</button>
+            </div>
           </div>
           <div id="dialogueList" class="dialogue-list"></div>
 
@@ -218,8 +221,15 @@
             </div>
 
             <div class="write-footer">
-              <button type="button" id="btnPeekWord" class="soft-btn">👀 偷看正確拼法</button>
-              <span id="peekWordText" class="peek-word" hidden></span>
+              <div class="write-peek-group">
+                <button type="button" id="btnPeekWord" class="soft-btn">👀 偷看正確拼法</button>
+                <span id="peekWordText" class="peek-word" hidden></span>
+              </div>
+              <div class="write-nav-group">
+                <button type="button" id="btnWritePrev" class="soft-btn">⬅️ 上一個</button>
+                <button type="button" id="btnWriteSpeak" class="soft-btn" aria-label="朗讀目前單字">🔊</button>
+                <button type="button" id="btnWriteNext" class="speak-main-btn write-next-btn">下一個單字 ➡️</button>
+              </div>
             </div>
           </div>
         </div>
@@ -304,9 +314,68 @@
           </div>
           <input type="checkbox" id="optSPenOnly" class="big-check">
         </div>
-        <div class="setting-item">
+        <div class="setting-item setting-actions-row">
           <button type="button" id="btnTestVoice" class="soft-btn">🔊 試聽示範語音</button>
+          <button type="button" id="btnClearRecsSettings" class="soft-btn is-danger">🗑️ 清除跟讀錄音</button>
           <button type="button" id="btnResetAll" class="soft-btn is-danger">🗑️ 清除學習進度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 句型練習手寫彈窗 -->
+  <div id="sentencePadModal" class="modal-backdrop" hidden>
+    <div class="modal-card sentence-modal-card" role="dialog" aria-modal="true" aria-label="句型手寫練習">
+      <div class="modal-header">
+        <h2>✍️ 句型四線格手寫練習</h2>
+        <button id="btnCloseSentPad" class="modal-close" type="button">✖️</button>
+      </div>
+      <div class="modal-body sent-modal-body">
+        <div class="sent-top-row">
+          <div class="sent-qa-switch" role="group" aria-label="切換問句或答句">
+            <button type="button" id="btnSentQ" class="sem-btn is-active">寫問句 (Q)</button>
+            <button type="button" id="btnSentA" class="sem-btn">寫答句 (A)</button>
+          </div>
+          <div class="write-toggles">
+            <label class="check-pill"><input type="checkbox" id="chkSentGuide" checked><span>淡色底稿</span></label>
+            <label class="check-pill"><input type="checkbox" id="chkSentSPen"><span>S Pen 防誤觸</span></label>
+          </div>
+        </div>
+
+        <div class="sent-target-box">
+          <div class="sent-target-texts">
+            <div id="sentTargetText" class="sent-target-en">How are you today?</div>
+            <div id="sentTargetZh" class="sent-target-zh">你今天好嗎？</div>
+          </div>
+          <div class="sent-audio-btns">
+            <button type="button" id="btnSentSpeak" class="tool-btn">🔊 正常</button>
+            <button type="button" id="btnSentSlow" class="tool-btn">🐢 慢速</button>
+          </div>
+        </div>
+
+        <div class="write-toolbar">
+          <div class="pen-colors">
+            <button type="button" class="pen-dot sent-pen-dot is-selected" data-color="#1E3A8A" style="background:#1E3A8A" aria-label="深藍"></button>
+            <button type="button" class="pen-dot sent-pen-dot" data-color="#DC2626" style="background:#DC2626" aria-label="紅色"></button>
+            <button type="button" class="pen-dot sent-pen-dot" data-color="#334155" style="background:#334155" aria-label="鉛筆灰"></button>
+            <button type="button" class="pen-dot sent-pen-dot" data-color="#0D9488" style="background:#0D9488" aria-label="重點綠"></button>
+          </div>
+          <div class="write-tools">
+            <button type="button" id="btnSentPen" class="tool-btn is-active">✏️ 寫字</button>
+            <button type="button" id="btnSentEraser" class="tool-btn">🧽 橡皮擦</button>
+            <button type="button" id="btnSentUndo" class="tool-btn">↶ 復原</button>
+            <button type="button" id="btnSentClear" class="tool-btn is-danger">🗑️ 清除</button>
+          </div>
+        </div>
+
+        <div class="sent-pad-wrap">
+          <canvas id="sentencePadCanvas"></canvas>
+          <div id="sentPalmToast" class="palm-toast">✏️ 目前為 S Pen 防誤觸模式</div>
+        </div>
+
+        <div class="sent-footer">
+          <button type="button" id="btnSentPeek" class="soft-btn">👀 顯示句子</button>
+          <span id="sentPeekText" class="peek-word sent-peek-text" hidden></span>
         </div>
       </div>
     </div>
