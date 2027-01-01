@@ -1,0 +1,20 @@
+{
+  "name": "數字 1~100 互動樂園",
+  "short_name": "數字100",
+  "description": "專為幼兒設計的數字 1~100 點數互動、十位個位積木、標準筆順描寫與中英文聽音遊戲",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#FFFDF7",
+  "theme_color": "#FFFDF7",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

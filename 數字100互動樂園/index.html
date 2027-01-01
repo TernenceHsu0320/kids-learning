@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFDF7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="數字100">
+  <title>數字 1~100 互動樂園</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="top-bar">
+      <a href="../index.html" class="pill-btn home-pill" aria-label="回到姊妹學習首頁">
+        <span>🏠</span>
+        <span class="pill-text">首頁</span>
+      </a>
+
+      <nav class="mode-tabs" role="tablist" aria-label="切換模式">
+        <button class="mode-tab is-active" data-mode="learn" role="tab" aria-selected="true">
+          <span class="tab-icon">✏️</span>
+          <span class="tab-text">描寫練習</span>
+        </button>
+        <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">
+          <span class="tab-icon">🎮</span>
+          <span class="tab-text">聽音找找</span>
+        </button>
+        <button class="mode-tab" data-mode="stickers" role="tab" aria-selected="false">
+          <span class="tab-icon">⭐</span>
+          <span class="tab-text">貼紙簿</span>
+          <span class="tab-count" id="stickerTopCount">0/100</span>
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button id="btnOpenPicker" class="pill-btn picker-btn" type="button" aria-label="百數表">
+          <span>📋</span>
+          <span class="pill-text">百數表</span>
+        </button>
+
+        <button id="btnSPenIndicator" class="pill-btn spen-pill" type="button" title="長按家長鎖可切換">
+          <span id="spenIcon">👆</span>
+          <span id="spenLabel" class="pill-text">手指＋筆</span>
+        </button>
+
+        <button id="btnExitApp" class="pill-btn exit-pill" type="button" aria-label="離開並關閉 App">
+          <span>🚪</span>
+          <span class="pill-text">離開</span>
+        </button>
+
+        <button id="btnParentLock" class="lock-btn" type="button" aria-label="長按 2 秒開啟家長專區">
+          <svg class="hold-ring" viewBox="0 0 60 60" aria-hidden="true">
+            <circle class="hold-ring-bg" cx="30" cy="30" r="26"></circle>
+            <circle class="hold-ring-fg" id="parentHoldRing" cx="30" cy="30" r="26"></circle>
+          </svg>
+          <span class="lock-emoji">🔒</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- 模式 1：點數與描寫練習 -->
+      <section id="viewLearn" class="view-panel is-active" aria-label="描寫練習">
+        <div class="learn-layout">
+          <div class="flashcard-pane">
+            <div class="flashcard" id="flashcard">
+              <div class="flashcard-top">
+                <span class="group-chip" id="cardRangeChip">範圍 1–10</span>
+                <div class="lang-toggle" role="group" aria-label="切換語音語言">
+                  <button type="button" id="btnLangZh" class="lang-btn is-active">中文</button>
+                  <button type="button" id="btnLangEn" class="lang-btn">EN</button>
+                </div>
+              </div>
+
+              <button id="btnSymbolTap" class="giant-symbol-btn" type="button" aria-label="點一下唸數字">
+                <span id="cardNum" class="giant-num">1</span>
+                <div class="num-readings">
+                  <span id="cardZh">一</span>
+                  <span class="num-en" id="cardEn">One</span>
+                </div>
+              </button>
+
+              <!-- 互動點數 / 十格盤 / 十位積木視覺區 -->
+              <div id="countingStage" class="counting-stage" aria-label="點數互動區"></div>
+
+              <div class="flashcard-footer">
+                <button id="btnSpeakAll" class="big-sound-btn" type="button">
+                  <span>🔊</span>
+                  <span>再唸一次</span>
+                </button>
+                <div class="card-sticker-badge" title="獲得的星星數">
+                  <span>⭐</span>
+                  <span id="cardStarCount">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tracing-pane">
+            <div class="tracing-card">
+              <div class="tracing-header">
+                <div class="stroke-progress">
+                  <span class="stroke-label">筆順</span>
+                  <div class="stroke-dots" id="strokeDots"></div>
+                </div>
+                <div class="color-picker" role="group" aria-label="選擇蠟筆顏色">
+                  <button class="crayon-dot is-selected" data-color="#1F8F5F" style="--dot:#1F8F5F" aria-label="綠色"></button>
+                  <button class="crayon-dot" data-color="#FF6B6B" style="--dot:#FF6B6B" aria-label="紅色"></button>
+                  <button class="crayon-dot" data-color="#2579B8" style="--dot:#2579B8" aria-label="藍色"></button>
+                  <button class="crayon-dot" data-color="#7B52AB" style="--dot:#7B52AB" aria-label="紫色"></button>
+                  <button class="crayon-dot rainbow-dot" data-color="rainbow" aria-label="彩虹筆"></button>
+                </div>
+              </div>
+
+              <div class="canvas-stage">
+                <canvas id="tracingCanvas" width="400" height="400"></canvas>
+                <div id="palmToast" class="palm-toast" aria-live="polite">✏️ 目前為 S Pen 模式喔</div>
+                <div id="stickerPop" class="sticker-pop" aria-live="polite">
+                  <div class="sticker-pop-inner">
+                    <span class="sticker-pop-emoji" id="popEmoji">🍎</span>
+                    <span class="sticker-pop-text">好棒！收集數字貼紙 ⭐</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tracing-controls">
+                <button id="btnPrev" class="nav-arrow-btn" type="button" aria-label="上一個"><span>⬅️</span></button>
+                <button id="btnDemo" class="action-btn demo-btn" type="button"><span>▶️</span><span>示範筆順</span></button>
+                <button id="btnReset" class="action-btn reset-btn" type="button"><span>🔄</span><span>重寫</span></button>
+                <button id="btnNext" class="nav-arrow-btn" type="button" aria-label="下一個"><span>➡️</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模式 2：聽音找找 -->
+      <section id="viewQuiz" class="view-panel" aria-label="聽音找找">
+        <div class="quiz-layout">
+          <div class="quiz-top">
+            <button id="btnQuizPlay" class="quiz-speaker-btn" type="button">
+              <span>🔊</span>
+              <span>點我再聽一次</span>
+            </button>
+            <button id="btnQuizHint" class="pill-btn hint-toggle" type="button" aria-pressed="false">
+              <span>💡</span>
+              <span>小提示</span>
+            </button>
+            <div class="quiz-score-pill">
+              <span>🌟</span>
+              <span id="quizScore">0</span>
+            </div>
+          </div>
+
+          <div id="quizHintBar" class="quiz-hint-bar" hidden>
+            <span id="quizHintVisual">🍎</span>
+            <span id="quizHintText">一</span>
+          </div>
+
+          <div id="quizGrid" class="quiz-grid choices-3"></div>
+          <div id="quizFeedback" class="quiz-feedback" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 模式 3：百數貼紙牆 -->
+      <section id="viewStickers" class="view-panel" aria-label="貼紙簿">
+        <div class="stickers-header">
+          <div class="stickers-title-box">
+            <span class="stickers-title-emoji">🏆</span>
+            <h2>百數貼紙牆</h2>
+          </div>
+          <div class="stickers-progress-wrap">
+            <div class="stickers-progress-bar">
+              <div class="stickers-progress-fill" id="stickerProgressFill"></div>
+            </div>
+            <span class="stickers-progress-text" id="stickerProgressText">已收集 0 / 100 張貼紙</span>
+          </div>
+        </div>
+        <div id="stickerBookGrid" class="sticker-book-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 百數表彈窗 -->
+  <div id="pickerModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="百數表">
+      <div class="modal-header">
+        <h2>📋 百數表（點一下就跳過去）</h2>
+        <button id="btnClosePicker" class="modal-close-btn" type="button" aria-label="關閉">✖️</button>
+      </div>
+      <div id="pickerGrid" class="hundred-grid"></div>
+    </div>
+  </div>
+
+  <!-- 家長專區彈窗 -->
+  <div id="parentModal" class="modal-backdrop" hidden>
+    <div class="modal-card parent-modal-card" role="dialog" aria-modal="true" aria-label="家長專區">
+      <div class="modal-header">
+        <h2>🔒 家長專區設定</h2>
+        <button id="btnCloseParent" class="modal-close-btn" type="button" aria-label="關閉">✖️</button>
+      </div>
+      <div class="parent-body">
+        <div class="setting-row" style="background:#F4F9FF;border-color:#CFE6FF;">
+          <div class="setting-info">
+            <div class="setting-title">🏠 切換其他教材</div>
+            <div class="setting-desc">返回姊妹學習樂園首頁</div>
+          </div>
+          <a href="../index.html" class="secondary-btn">🏠 回到姊妹學習首頁</a>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">🔢 練習數字範圍</div>
+            <div class="setting-desc">小班建議先從 1–10 開始，熟悉後再慢慢解鎖到 100</div>
+          </div>
+          <div class="seg-group" id="optRangeMax">
+            <button type="button" class="seg-btn" data-val="10">1–10</button>
+            <button type="button" class="seg-btn" data-val="20">1–20</button>
+            <button type="button" class="seg-btn" data-val="50">1–50</button>
+            <button type="button" class="seg-btn" data-val="100">1–100</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">🌐 預設唸讀語言</div>
+            <div class="setting-desc">主畫面左上角也可以隨時一鍵切換</div>
+          </div>
+          <div class="seg-group" id="optLangMode">
+            <button type="button" class="seg-btn" data-val="zh">中文</button>
+            <button type="button" class="seg-btn" data-val="en">英文</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">✏️ S Pen 防手掌誤觸模式</div>
+            <div class="setting-desc">開啟後畫板只接收 S Pen 筆跡</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="optSPenOnly">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">⏰ 休息提醒計時器</div>
+            <div class="setting-desc">時間到會出現可愛小熊提醒眼睛休息一下</div>
+          </div>
+          <div class="seg-group" id="optRestMinutes">
+            <button type="button" class="seg-btn" data-val="0">關閉</button>
+            <button type="button" class="seg-btn" data-val="10">10 分鐘</button>
+            <button type="button" class="seg-btn" data-val="15">15 分鐘</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">🎮 聽音找找選項數量</div>
+            <div class="setting-desc">可依熟悉度調整卡片數量</div>
+          </div>
+          <div class="seg-group" id="optQuizChoices">
+            <button type="button" class="seg-btn" data-val="2">2 張</button>
+            <button type="button" class="seg-btn" data-val="3">3 張</button>
+            <button type="button" class="seg-btn" data-val="4">4 張</button>
+          </div>
+        </div>
+
+        <div class="setting-row column-row">
+          <div class="setting-info">
+            <div class="setting-title">🗣️ 語音速度與音調</div>
+            <div class="setting-desc">調整平板內建語音速度</div>
+          </div>
+          <div class="slider-controls">
+            <label class="range-item">
+              <span>語速：<strong id="rateVal">0.85</strong></span>
+              <input type="range" id="optSpeechRate" min="0.6" max="1.1" step="0.02" value="0.85">
+            </label>
+            <label class="range-item">
+              <span>音調：<strong id="pitchVal">1.05</strong></span>
+              <input type="range" id="optSpeechPitch" min="0.8" max="1.3" step="0.05" value="1.05">
+            </label>
+            <button type="button" id="btnTestSpeech" class="secondary-btn">🔊 試聽目前數字</button>
+          </div>
+        </div>
+
+        <details class="recording-studio">
+          <summary class="studio-summary">
+            <span>🎙️ 家長錄音室（1–20 常用數字與鼓勵語）</span>
+            <span class="studio-count" id="recordedCountText">已錄製 0 段</span>
+          </summary>
+          <div class="studio-content">
+            <p class="studio-note" id="micEnvNote"></p>
+            <div class="studio-tools">
+              <button type="button" id="btnExportAudio" class="secondary-btn">⬇️ 匯出錄音備份</button>
+              <label class="secondary-btn">
+                ⬆️ 匯入備份
+                <input type="file" id="inputImportAudio" accept="application/json" hidden>
+              </label>
+            </div>
+            <div id="studioList" class="studio-list"></div>
+          </div>
+        </details>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">進度管理</div>
+            <div class="setting-desc">重置百數貼紙牆與測驗分數</div>
+          </div>
+          <button type="button" id="btnResetProgress" class="danger-btn">🗑️ 清除貼紙進度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 眼睛休息提醒遮罩 -->
+  <div id="restOverlay" class="rest-overlay" hidden>
+    <div class="rest-card">
+      <div class="rest-bear">🐻💤</div>
+      <h2>眼睛休息一下喔！</h2>
+      <p>今天已經很棒囉，喝口水、看看遠方吧～</p>
+      <button id="btnResumeRest" class="resume-btn" type="button">
+        <span id="resumeHint">長按這裡 2 秒繼續練習</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 離開 App 溫馨提示遮罩 -->
+  <div id="exitOverlay" class="rest-overlay" hidden role="dialog" aria-modal="true" aria-label="準備好離開囉">
+    <div class="rest-card">
+      <div class="exit-wave">👋</div>
+      <h2>準備好離開囉！</h2>
+      <p>若平板未自動關閉視窗，從螢幕底部往上滑（或按返回鍵）即可關閉 App。</p>
+      <div class="exit-actions">
+        <a href="../index.html" class="exit-home-link">🏠 回姊妹首頁</a>
+        <button id="btnCancelExit" class="resume-btn" type="button">↩️ 繼續練習</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/strokes.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/canvas.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

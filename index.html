@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFDF7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="學習樂園">
+  <title>姊妹學習樂園</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/home-icon.svg">
+  <style>
+    :root {
+      --bg-cream: #FFFDF7;
+      --bg-warm: #F7F1E3;
+      --surface: #FFFFFF;
+      --ink: #3B322C;
+      --ink-soft: #7A6E63;
+      --border-soft: #EDE3D2;
+      --shadow-card: 0 12px 30px rgba(107, 81, 56, 0.10), 0 3px 8px rgba(107, 81, 56, 0.05);
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 12%, #FFF1D6 0%, transparent 42%),
+        radial-gradient(circle at 90% 14%, #E0F2FE 0%, transparent 38%),
+        radial-gradient(circle at 82% 88%, #FFE4EC 0%, transparent 38%),
+        linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-warm) 100%);
+    }
+
+    .portal-shell {
+      position: relative;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .portal-topbar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      width: 100%;
+    }
+
+    .exit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 2px solid #FFCDD2;
+      background: #FFF0F0;
+      color: #B42318;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #F5B7BE, 0 8px 16px rgba(180, 35, 24, 0.08);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .exit-btn:hover {
+      background: #FFE2E2;
+    }
+
+    .exit-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    .exit-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(59, 50, 44, 0.56);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 300;
+    }
+
+    .exit-overlay[hidden] {
+      display: none;
+    }
+
+    .exit-card {
+      background: #FFFDF7;
+      border: 4px solid var(--border-soft);
+      border-radius: 34px;
+      padding: 36px 40px;
+      text-align: center;
+      max-width: 460px;
+      width: 100%;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    .exit-icon {
+      font-size: 68px;
+      line-height: 1.1;
+    }
+
+    .exit-card h2 {
+      margin: 12px 0 8px;
+      font-size: 28px;
+      font-weight: 900;
+      color: #5C3A21;
+    }
+
+    .exit-card p {
+      margin: 0 0 24px;
+      font-size: 17px;
+      line-height: 1.6;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .exit-resume-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 58px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #FF8E64, #FF6B6B);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #D9534F;
+    }
+
+    .exit-resume-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    .hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid var(--border-soft);
+      font-size: 15px;
+      font-weight: 800;
+      color: #8A5A00;
+      box-shadow: 0 4px 12px rgba(107, 81, 56, 0.06);
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(34px, 5.2vw, 52px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #5C3A21;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-subtitle {
+      margin: 0;
+      font-size: clamp(16px, 2.2vw, 20px);
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .zones-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .zone-card {
+      background: rgba(255, 255, 255, 0.86);
+      border: 3px solid var(--border-soft);
+      border-radius: 34px;
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .zone-card.zone-sister-young {
+      border-color: #FFD6C9;
+      background: linear-gradient(180deg, rgba(255, 248, 244, 0.96) 0%, rgba(255, 255, 255, 0.92) 100%);
+    }
+
+    .zone-card.zone-sister-old {
+      border-color: #CBE4FF;
+      background: linear-gradient(180deg, rgba(242, 249, 255, 0.96) 0%, rgba(255, 255, 255, 0.92) 100%);
+    }
+
+    .zone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .zone-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .zone-emoji {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .zone-sister-young .zone-emoji {
+      background: linear-gradient(135deg, #FFE4B5, #FFCAD4);
+    }
+
+    .zone-sister-old .zone-emoji {
+      background: linear-gradient(135deg, #BDE0FE, #C8F7E6);
+    }
+
+    .zone-title {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .zone-age {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .zone-sister-young .zone-age {
+      background: #FFE8DF;
+      color: #C2532C;
+    }
+
+    .zone-sister-old .zone-age {
+      background: #E0F0FF;
+      color: #1F629B;
+    }
+
+    .module-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .module-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 22px;
+      border-radius: 26px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    .module-card.is-live {
+      background: var(--surface);
+      border: 3px solid var(--m-border, #FFE0CC);
+      box-shadow: 0 7px 0 var(--m-shadow, #F2C9AF), 0 12px 24px rgba(107, 81, 56, 0.10);
+      cursor: pointer;
+    }
+
+    .module-card.is-live:hover {
+      transform: translateY(-3px);
+    }
+
+    .module-card.is-live:active {
+      transform: translateY(3px) scale(0.985);
+      box-shadow: 0 2px 0 var(--m-shadow, #F2C9AF), 0 6px 12px rgba(107, 81, 56, 0.08);
+    }
+
+    .module-card.is-soon {
+      background: rgba(247, 241, 227, 0.65);
+      border: 3px dashed #D8CBB6;
+      color: #8A7D70;
+      cursor: default;
+    }
+
+    .module-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      flex-shrink: 0;
+      background: var(--m-bg, #FFF3E0);
+    }
+
+    .module-card.is-soon .module-icon {
+      background: #EFE7D8;
+      opacity: 0.72;
+    }
+
+    .module-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .module-title {
+      font-size: 23px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .module-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      background: var(--m-chip-bg, #FFF3E0);
+      color: var(--m-chip-ink, #B45309);
+    }
+
+    .module-card.is-soon .module-badge {
+      background: #E8DFCE;
+      color: #7A6E63;
+    }
+
+    .module-arrow {
+      font-size: 26px;
+      flex-shrink: 0;
+      transition: transform 0.2s;
+    }
+
+    .module-card.is-live:hover .module-arrow {
+      transform: translateX(4px);
+    }
+
+    .portal-footer {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #9A8C7D;
+      padding-top: 4px;
+    }
+
+    @media (max-width: 860px) {
+      .portal-shell {
+        justify-content: flex-start;
+        gap: 20px;
+      }
+
+      .zones-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .zone-card {
+        padding: 18px;
+        border-radius: 26px;
+      }
+
+      .module-card {
+        padding: 16px;
+      }
+
+      .module-icon {
+        width: 58px;
+        height: 58px;
+        font-size: 30px;
+      }
+
+      .module-title {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="portal-shell">
+    <div class="portal-topbar">
+      <button id="btnExitApp" type="button" class="exit-btn" aria-label="關閉 App">
+        <span>🚪</span>
+        <span>關閉 App</span>
+      </button>
+    </div>
+
+    <header class="hero">
+      <div class="hero-badge">🏠 家庭平板專屬學習中心</div>
+      <h1 class="hero-title"><span>🌈</span><span>姊妹學習樂園</span></h1>
+      <p class="hero-subtitle">平板專屬互動教材・離線也能玩</p>
+    </header>
+
+    <main class="zones-grid">
+      <!-- 妹妹專區（幼稚園小班） -->
+      <section class="zone-card zone-sister-young" aria-label="妹妹專區（幼稚園小班）">
+        <div class="zone-header">
+          <div class="zone-title-wrap">
+            <div class="zone-emoji">🐰</div>
+            <h2 class="zone-title">妹妹專區</h2>
+          </div>
+          <span class="zone-age">幼稚園小班</span>
+        </div>
+
+        <div class="module-list">
+          <a
+            class="module-card is-live"
+            href="./ㄅㄆㄇ互動樂園/index.html"
+            style="--m-border:#FFC8B4;--m-shadow:#F2AE94;--m-bg:#FFEBE2;--m-chip-bg:#FFF1E6;--m-chip-ink:#C2410C;"
+          >
+            <div class="module-icon">✏️</div>
+            <div class="module-body">
+              <div class="module-title">ㄅㄆㄇ 互動樂園</div>
+              <span class="module-badge">37 個注音・標準筆順・聽音遊戲・貼紙簿</span>
+            </div>
+            <span class="module-arrow" aria-hidden="true">➡️</span>
+          </a>
+
+          <a
+            class="module-card is-live"
+            href="./ABC互動樂園/index.html"
+            style="--m-border:#B7DCFF;--m-shadow:#94C4F2;--m-bg:#E6F4FF;--m-chip-bg:#E0F2FE;--m-chip-ink:#0369A1;"
+          >
+            <div class="module-icon">🔤</div>
+            <div class="module-body">
+              <div class="module-title">ABC 互動樂園</div>
+              <span class="module-badge">26 個字母・大小寫筆順・聽音遊戲・貼紙簿</span>
+            </div>
+            <span class="module-arrow" aria-hidden="true">➡️</span>
+          </a>
+
+          <a
+            class="module-card is-live"
+            href="./數字100互動樂園/index.html"
+            style="--m-border:#B4E8CE;--m-shadow:#8FD4B2;--m-bg:#E4FBF1;--m-chip-bg:#DCFCE7;--m-chip-ink:#15803D;"
+          >
+            <div class="module-icon">🔢</div>
+            <div class="module-body">
+              <div class="module-title">數字 1~100 互動樂園</div>
+              <span class="module-badge">點數互動・標準筆順・中英文發音・百數貼紙牆</span>
+            </div>
+            <span class="module-arrow" aria-hidden="true">➡️</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 姊姊專區（國小二年級） -->
+      <section class="zone-card zone-sister-old" aria-label="姊姊專區（國小二年級）">
+        <div class="zone-header">
+          <div class="zone-title-wrap">
+            <div class="zone-emoji">🌟</div>
+            <h2 class="zone-title">姊姊專區</h2>
+          </div>
+          <span class="zone-age">國小二年級</span>
+        </div>
+
+        <div class="module-list">
+          <a
+            class="module-card is-live"
+            href="./心算速算圖卡與隨機練習器.html"
+            style="--m-border:#B7DCFF;--m-shadow:#94C4F2;--m-bg:#E6F4FF;--m-chip-bg:#E0F2FE;--m-chip-ink:#0369A1;"
+          >
+            <div class="module-icon">🧮</div>
+            <div class="module-body">
+              <div class="module-title">心算速算圖卡與隨機練習器</div>
+              <span class="module-badge">速算練習・隨機出題</span>
+            </div>
+            <span class="module-arrow" aria-hidden="true">➡️</span>
+          </a>
+
+          <div class="module-card is-soon" aria-disabled="true">
+            <div class="module-icon">📚</div>
+            <div class="module-body">
+              <div class="module-title">更多小二教材</div>
+              <span class="module-badge">國語・數學陸續新增</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="portal-footer">
+      小撇步：用 Samsung Galaxy Tab S8+ 的 Chrome 開啟後，點右上選單 →「加到主畫面」，就會像 App 一樣全螢幕離線使用囉！
+    </footer>
+  </div>
+
+  <div id="exitOverlay" class="exit-overlay" hidden role="dialog" aria-modal="true" aria-label="準備好離開囉">
+    <div class="exit-card">
+      <div class="exit-icon">👋</div>
+      <h2>準備好離開囉！</h2>
+      <p>若平板未自動關閉視窗，從螢幕底部往上滑（或按返回鍵）即可關閉 App。</p>
+      <button id="btnCancelExit" type="button" class="exit-resume-btn">↩️ 繼續學習</button>
+    </div>
+  </div>
+
+  <script>
+    const btnExitApp = document.getElementById('btnExitApp');
+    const exitOverlay = document.getElementById('exitOverlay');
+    const btnCancelExit = document.getElementById('btnCancelExit');
+    if (btnExitApp && exitOverlay && btnCancelExit) {
+      btnExitApp.addEventListener('click', () => {
+        try { window.close(); } catch (e) {}
+        setTimeout(() => {
+          exitOverlay.hidden = false;
+        }, 150);
+      });
+      btnCancelExit.addEventListener('click', () => {
+        exitOverlay.hidden = true;
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      const isSecure =
+        location.protocol === 'https:' ||
+        location.hostname === 'localhost' ||
+        location.hostname === '127.0.0.1';
+      if (isSecure) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+  </script>
+</body>
+</html>

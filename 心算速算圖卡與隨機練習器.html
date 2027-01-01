@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心算速算圖卡與隨機練習器</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              indigo: '#4F46E5',
+              teal: '#0D9488',
+              canvas: '#F8FAFC',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #1E293B;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 圖卡懸停微浮與立體陰影 */
+    .flashcard {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flashcard:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+
+    /* 動畫效果：答對彈跳、答錯搖晃、展開淡入 */
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+    .animate-slide-down {
+      animation: slideDown 0.3s ease-out forwards;
+    }
+
+    /* 隱藏 number input 的上下箭頭 */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* 平板直式手寫與觸控防選取 */
+    #math-scratchpad {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: crosshair;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 離開 App 溫馨提醒遮罩 */
+    .exit-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 90;
+    }
+    .exit-overlay[hidden] {
+      display: none;
+    }
+
+    /* 自訂捲軸美化 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- 品牌 Logo 與標題 + 回首頁 -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <a href="./index.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-sm font-extrabold transition-colors shrink-0" aria-label="回到姊妹學習首頁">
+          <span>🏠</span>
+          <span class="hidden sm:inline">回首頁</span>
+        </a>
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0 hidden sm:flex">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight truncate">心算速算圖卡</h1>
+          <p class="text-xs text-slate-500 hidden md:block">視覺化拆解・平板直式計算紙練習</p>
+        </div>
+      </div>
+
+      <!-- 主分頁切換器 (Tab) + 離開按鈕 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <nav class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/60" aria-label="主選單">
+          <button id="tab-cards" onclick="switchTab('cards')" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 bg-white text-indigo-600 shadow-sm cursor-pointer">
+            速算圖卡
+          </button>
+          <button id="tab-practice" onclick="switchTab('practice')" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer">
+            直式練習
+          </button>
+        </nav>
+        <button id="btn-exit-app" type="button" onclick="requestExitApp()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-sm font-extrabold transition-colors cursor-pointer shrink-0" aria-label="離開並關閉 App">
+          <span>🚪</span>
+          <span class="hidden sm:inline">離開</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== 分頁一：速算圖卡總覽 ==================== -->
+    <section id="view-cards" class="space-y-8 animate-pop">
+      <!-- 頂部引導與篩選列 -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">12 種經典乘法速算技巧</h2>
+          <p class="text-sm text-slate-600 mt-1">先看懂核心口訣與色塊步驟，再點擊「點我練習此技巧」立刻進入實戰測驗！</p>
+        </div>
+        <!-- 篩選按鈕群組 -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="filterCards('all')" data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-sm font-bold transition-all bg-indigo-600 text-white shadow-sm shadow-indigo-200">
+            全部 (12)
+          </button>
+          <button onclick="filterCards('2x1')" data-filter="2x1" class="filter-btn px-4 py-2 rounded-xl text-sm font-bold transition-all bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700">
+            2位數 × 1位數 (5)
+          </button>
+          <button onclick="filterCards('2x2')" data-filter="2x2" class="filter-btn px-4 py-2 rounded-xl text-sm font-bold transition-all bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">
+            2位數 × 2位數 (7)
+          </button>
+        </div>
+      </div>
+
+      <!-- 區塊 A：2位數 × 1位數 -->
+      <div id="section-2x1" class="space-y-4">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200">
+            區塊 A
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">2位數 × 1位數 速算圖卡</h3>
+          <span class="text-sm text-slate-400 font-medium">共 5 張</span>
+        </div>
+        <div id="grid-2x1" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          <!-- 由 JS 動態渲染圖卡 -->
+        </div>
+      </div>
+
+      <!-- 區塊 B：2位數 × 2位數 -->
+      <div id="section-2x2" class="space-y-4 pt-2">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">
+            區塊 B
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">2位數 × 2位數 速算圖卡</h3>
+          <span class="text-sm text-slate-400 font-medium">共 7 張</span>
+        </div>
+        <div id="grid-2x2" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          <!-- 由 JS 動態渲染圖卡 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁二：隨機練習器 ==================== -->
+    <section id="view-practice" class="hidden space-y-6 animate-pop">
+      
+      <!-- 即時統計板 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-500">答對題數</p>
+            <p class="text-2xl font-extrabold text-slate-900 leading-none mt-1">
+              <span id="stat-correct">0</span>
+              <span class="text-sm font-medium text-slate-400">/ <span id="stat-total">0</span></span>
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-500">連續答對 (Streak)</p>
+            <p id="stat-streak" class="text-2xl font-extrabold text-amber-600 leading-none mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-500">正確率</p>
+            <p id="stat-accuracy" class="text-2xl font-extrabold text-indigo-600 leading-none mt-1">0%</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-500">本題計時</p>
+              <p id="stat-timer" class="text-2xl font-extrabold text-slate-800 font-mono leading-none mt-1">00:00</p>
+            </div>
+          </div>
+          <button id="btn-toggle-timer" onclick="toggleTimer()" title="開關計時器" class="p-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
+            暫停
+          </button>
+        </div>
+      </div>
+
+      <!-- 練習設定列：題型選擇與開關 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+          <label for="technique-select" class="text-sm font-bold text-slate-700 shrink-0">選擇練習題型：</label>
+          <select id="technique-select" onchange="onTechniqueChange()" class="w-full sm:w-80 bg-slate-50 border border-slate-300 text-slate-900 text-sm font-semibold rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all cursor-pointer">
+            <option value="all">全部隨機（綜合挑戰）</option>
+            <option value="2x1_all">2位數 × 1位數（全部隨機）</option>
+            <option value="2x2_all">2位數 × 2位數（全部隨機）</option>
+            <optgroup label="── 2位數 × 1位數 指定技巧 ──">
+              <option value="left_to_right">由左到右拆解法</option>
+              <option value="round_sub">湊整減法（尾數 7、8、9）</option>
+              <option value="mul_5">乘以 5 絕招：折半補零</option>
+              <option value="mul_9">乘以 9 絕招：補零減自己</option>
+              <option value="halve_double">折半與加倍（偶數配 5、4、8）</option>
+            </optgroup>
+            <optgroup label="── 2位數 × 2位數 指定技巧 ──">
+              <option value="cross_mul">十字交叉法（吠陀數學）</option>
+              <option value="same_head_ten">頭同尾合十（秒殺神技）</option>
+              <option value="same_tail_ten">尾同頭合十</option>
+              <option value="base_method">基準數法（整十、整百或 11~19）</option>
+              <option value="diff_squares">平方差公式（對稱型）</option>
+              <option value="mul_11">乘以 11 神技</option>
+              <option value="karatsuba">Karatsuba 乘法（頭尾和減頭尾）</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- 輔助開關 -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <!-- 出題格式：直式 / 橫式 -->
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="出題格式">
+            <button type="button" id="btn-mode-vertical" onclick="setDisplayMode('vertical')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-indigo-600 shadow-sm transition-all cursor-pointer">
+              直式
+            </button>
+            <button type="button" id="btn-mode-horizontal" onclick="setDisplayMode('horizontal')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+              橫式
+            </button>
+          </div>
+
+          <!-- 顯示/隱藏技巧提示 -->
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-hint-badge" checked onchange="renderHintBadgeVisibility()" class="sr-only peer">
+            <div class="w-10 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600 relative"></div>
+            <span class="text-sm font-semibold text-slate-700">建議技巧</span>
+          </label>
+
+          <!-- 音效開關 -->
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-sound" class="sr-only peer">
+            <div class="w-10 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-teal-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600 relative"></div>
+            <span class="text-sm font-semibold text-slate-700">音效</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 平板雙欄練習區（左：直式題目與數字鍵盤 / 右：手寫直式計算紙） -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- 左欄：題目與作答區 -->
+        <div id="question-card" class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-lg shadow-slate-200/50 text-center relative overflow-hidden flex flex-col">
+          <!-- 頂部裝飾色條 -->
+          <div id="question-accent-bar" class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-indigo-500 to-teal-400"></div>
+
+          <!-- 標籤列 -->
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-4 mt-1">
+            <span id="q-category-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800">
+              2位數 × 2位數
+            </span>
+            <span id="q-technique-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
+              <span>建議技巧：</span>
+              <span id="q-technique-name">頭同尾合十</span>
+            </span>
+          </div>
+
+          <!-- 直式出題顯示（預設） -->
+          <div id="vertical-problem" class="my-2 mx-auto w-full max-w-[260px] bg-slate-50/90 border border-slate-200/80 rounded-2xl px-6 py-4 select-none">
+            <!-- 位值提示列 -->
+            <div class="grid grid-cols-5 gap-1 text-[11px] font-bold text-slate-400 mb-1.5 text-center">
+              <span></span>
+              <span>千</span>
+              <span>百</span>
+              <span>十</span>
+              <span>個</span>
+            </div>
+            <!-- 被乘數 a -->
+            <div id="v-row-a" class="grid grid-cols-5 gap-1 text-4xl sm:text-5xl font-black font-mono tabular-nums text-slate-900 leading-tight text-center"></div>
+            <!-- 乘數 b -->
+            <div id="v-row-b" class="grid grid-cols-5 gap-1 text-4xl sm:text-5xl font-black font-mono tabular-nums text-slate-900 leading-tight text-center mt-1"></div>
+            <!-- 直式分隔線 -->
+            <div class="border-b-4 border-slate-800 rounded-full my-2.5"></div>
+            <!-- 即時作答預覽列 -->
+            <div id="v-row-ans" class="grid grid-cols-5 gap-1 text-4xl sm:text-5xl font-black font-mono tabular-nums text-indigo-600 leading-tight text-center min-h-[3.25rem]"></div>
+          </div>
+
+          <!-- 橫式出題顯示（可切換） -->
+          <div id="horizontal-problem" class="hidden my-6 flex items-center justify-center gap-3 select-none">
+            <span id="q-num-a" class="text-5xl font-black text-slate-900 tracking-tight font-mono">34</span>
+            <span class="text-4xl font-bold text-indigo-400">×</span>
+            <span id="q-num-b" class="text-5xl font-black text-slate-900 tracking-tight font-mono">36</span>
+            <span class="text-4xl font-bold text-slate-300">=</span>
+            <span id="q-num-ans-inline" class="text-4xl font-black text-indigo-600/40 font-mono">?</span>
+          </div>
+
+          <!-- 作答表單（支援實體鍵盤 + 平板內建數字鍵盤） -->
+          <form onsubmit="handleSubmitAnswer(event)" class="mt-3 max-w-xs mx-auto w-full space-y-2.5">
+            <input type="number" id="answer-input" inputmode="none" autocomplete="off" placeholder="點下方數字鍵盤作答" oninput="syncAnswerPreview()" class="w-full text-center text-2xl font-extrabold font-mono text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-2.5 focus:outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100 transition-all">
+
+            <!-- 平板觸控專用 3×4 數字鍵盤 -->
+            <div id="tablet-keypad" class="grid grid-cols-3 gap-2 select-none" aria-label="數字鍵盤">
+              <button type="button" onclick="keypadPress('7')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">7</button>
+              <button type="button" onclick="keypadPress('8')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">8</button>
+              <button type="button" onclick="keypadPress('9')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">9</button>
+              <button type="button" onclick="keypadPress('4')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">4</button>
+              <button type="button" onclick="keypadPress('5')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">5</button>
+              <button type="button" onclick="keypadPress('6')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">6</button>
+              <button type="button" onclick="keypadPress('1')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">1</button>
+              <button type="button" onclick="keypadPress('2')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">2</button>
+              <button type="button" onclick="keypadPress('3')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">3</button>
+              <button type="button" onclick="keypadPress('C')" class="h-12 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-base font-extrabold text-amber-800 border border-amber-200 transition-all cursor-pointer">清除</button>
+              <button type="button" onclick="keypadPress('0')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-extrabold text-slate-800 border border-slate-200/80 transition-all cursor-pointer">0</button>
+              <button type="button" onclick="keypadPress('BS')" class="h-12 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-lg font-extrabold text-rose-700 border border-rose-200 transition-all cursor-pointer" aria-label="退格">⌫</button>
+            </div>
+
+            <button type="submit" id="btn-submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-base shadow-md shadow-indigo-200 transition-all cursor-pointer">
+              ✓ 送出答案
+            </button>
+          </form>
+
+          <!-- 答題回饋訊息區 -->
+          <div id="feedback-box" class="hidden mt-4 rounded-2xl px-4 py-3 text-sm sm:text-base font-bold animate-pop">
+            <!-- 由 JS 動態填入 -->
+          </div>
+
+          <!-- 輔助按鈕列 -->
+          <div class="mt-auto pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2.5">
+            <button type="button" onclick="toggleSteps()" id="btn-show-steps" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+              <span id="btn-show-steps-text">提示 / 拆解步驟</span>
+            </button>
+            <button type="button" onclick="nextQuestion()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+              </svg>
+              下一題
+            </button>
+          </div>
+        </div>
+
+        <!-- 右欄：平板手寫直式計算紙 -->
+        <div id="scratchpad-card" class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-lg shadow-slate-200/50 flex flex-col gap-3 min-h-[540px]">
+          <!-- 工具列標題與開關 -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-lg font-extrabold text-slate-900">✏️ 手寫直式計算紙</span>
+              <span id="spen-badge" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">手指＋筆</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" id="toggle-spen-math" onchange="updateScratchpadOptions()" class="accent-teal-600 w-4 h-4 rounded">
+                <span>S Pen 防誤觸</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" id="toggle-bg-problem" checked onchange="updateScratchpadOptions()" class="accent-indigo-600 w-4 h-4 rounded">
+                <span>題目底稿</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" id="toggle-auto-clear" checked class="accent-amber-600 w-4 h-4 rounded">
+                <span>換題清空</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 畫筆顏色與動作列 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-2">
+            <div class="flex items-center gap-2" role="group" aria-label="畫筆顏色">
+              <button type="button" data-pen-color="#1E3A8A" onclick="setPenColor('#1E3A8A', this)" title="深藍" class="pen-color-btn w-8 h-8 rounded-full border-2 border-white ring-2 ring-slate-800 shadow-sm cursor-pointer" style="background:#1E3A8A"></button>
+              <button type="button" data-pen-color="#DC2626" onclick="setPenColor('#DC2626', this)" title="紅筆標進位" class="pen-color-btn w-8 h-8 rounded-full border-2 border-white shadow-sm cursor-pointer" style="background:#DC2626"></button>
+              <button type="button" data-pen-color="#334155" onclick="setPenColor('#334155', this)" title="鉛筆灰" class="pen-color-btn w-8 h-8 rounded-full border-2 border-white shadow-sm cursor-pointer" style="background:#334155"></button>
+              <button type="button" data-pen-color="#0D9488" onclick="setPenColor('#0D9488', this)" title="重點綠" class="pen-color-btn w-8 h-8 rounded-full border-2 border-white shadow-sm cursor-pointer" style="background:#0D9488"></button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btn-tool-pen" onclick="setScratchTool('pen')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                ✏️ 寫字
+              </button>
+              <button type="button" id="btn-tool-eraser" onclick="setScratchTool('eraser')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                🧽 橡皮擦
+              </button>
+              <button type="button" onclick="undoScratchStroke()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                ↶ 復原
+              </button>
+              <button type="button" onclick="clearScratchpad()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                🗑️ 清除
+              </button>
+            </div>
+          </div>
+
+          <!-- 方格計算紙畫布 -->
+          <div id="scratchpad-wrap" class="relative flex-1 min-h-[440px] rounded-2xl border-2 border-slate-200 overflow-hidden bg-[#FFFEFA]">
+            <canvas id="math-scratchpad" class="block w-full h-full"></canvas>
+            <div id="math-palm-toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-teal-700/90 text-white text-xs font-bold shadow">
+              ✏️ 目前為 S Pen 防誤觸模式
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 動態拆解步驟展開區（橫跨全寬，閱讀更寬敞） -->
+      <div id="steps-container" class="hidden text-left bg-white border border-slate-200/80 shadow-sm rounded-2xl p-5 sm:p-6 animate-slide-down">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h4 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+            <span id="steps-title">拆解步驟詳解</span>
+          </h4>
+          <span id="steps-mantra" class="text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg"></span>
+        </div>
+        <div id="steps-content" class="space-y-2.5">
+          <!-- 由 JS 動態填入色塊步驟 -->
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="mt-auto border-t border-slate-200/70 bg-white/60 py-5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs sm:text-sm text-slate-500">
+      每天練習 5 分鐘，讓心算成為你的直覺反應！
+    </div>
+  </footer>
+
+  <!-- 離開 App 溫馨提示遮罩 -->
+  <div id="exit-overlay" class="exit-overlay" hidden role="dialog" aria-modal="true" aria-label="準備好離開囉">
+    <div class="bg-white rounded-3xl p-8 sm:p-10 max-w-md w-full text-center shadow-2xl border-2 border-slate-200">
+      <div class="text-6xl leading-none mb-3">👋</div>
+      <h2 class="text-2xl font-extrabold text-slate-900 mb-2">準備好離開囉！</h2>
+      <p class="text-sm sm:text-base text-slate-600 mb-6 leading-relaxed">
+        若平板未自動關閉視窗，從螢幕底部往上滑（或按返回鍵）即可關閉 App。
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href="./index.html" class="px-5 py-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-extrabold text-sm sm:text-base">
+          🏠 回姊妹首頁
+        </a>
+        <button type="button" onclick="cancelExitApp()" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base cursor-pointer">
+          ↩️ 繼續練習
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript 邏輯 ==================== -->
+  <script>
+    /* =====================================================================
+     * 1. 速算圖卡完整資料庫 (5 張 2x1 + 7 張 2x2)
+     * ===================================================================== */
+    const TECHNIQUES = [
+      // ---------- 區塊 A：2位數 × 1位數 ----------
+      {
+        id: 'left_to_right',
+        category: '2x1',
+        title: '由左到右拆解法',
+        tag: '最萬用',
+        condition: '所有 2位數 × 1位數',
+        mantra: '先算十位，再算個位，相加免記進位',
+        exampleTitle: '34 × 7',
+        steps: [
+          { label: '十位', expr: '30 × 7 = 210', color: 'bg-amber-50 border-amber-200 text-amber-900' },
+          { label: '個位', expr: '4 × 7 = 28', color: 'bg-orange-50 border-orange-200 text-orange-900' },
+          { label: '相加', expr: '210 + 28 = 238', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'round_sub',
+        category: '2x1',
+        title: '湊整減法',
+        tag: '尾數 7、8、9 超好用',
+        condition: '兩位數個位是 7、8 或 9',
+        mantra: '先湊整十多算，再扣掉多出來的份數',
+        exampleTitle: '49 × 6',
+        steps: [
+          { label: '湊整', expr: '50 × 6 = 300', color: 'bg-amber-50 border-amber-200 text-amber-900' },
+          { label: '多算', expr: '1 × 6 = 6', color: 'bg-rose-50 border-rose-200 text-rose-800' },
+          { label: '相減', expr: '300 − 6 = 294', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'mul_5',
+        category: '2x1',
+        title: '乘以 5 絕招：折半補零',
+        tag: '乘數為 5',
+        condition: '任何 2位數 × 5',
+        mantra: '偶數「÷2 後補 0」；奇數「-1 ÷2 後補 5」',
+        exampleTitle: '46 × 5 與 37 × 5',
+        steps: [
+          { label: '偶數', expr: '46 ÷ 2 = 23 → 補 0 → 230', color: 'bg-amber-50 border-amber-200 text-amber-900' },
+          { label: '奇數', expr: '(37−1) ÷ 2 = 18 → 補 5 → 185', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'mul_9',
+        category: '2x1',
+        title: '乘以 9 絕招：補零減自己',
+        tag: '乘數為 9',
+        condition: '任何 2位數 × 9',
+        mantra: '後面補一個 0，再減掉原本的數',
+        exampleTitle: '24 × 9',
+        steps: [
+          { label: '補零', expr: '24 × 10 = 240', color: 'bg-amber-50 border-amber-200 text-amber-900' },
+          { label: '減自己', expr: '240 − 24 = 216', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'halve_double',
+        category: '2x1',
+        title: '折半與加倍',
+        tag: '偶數配 5、4、8',
+        condition: '一邊可除 2、另一邊乘 2 更好算',
+        mantra: '一邊除以 2、一邊乘以 2，湊出整十或整百',
+        exampleTitle: '18 × 5 與 25 × 8',
+        steps: [
+          { label: '例 1', expr: '18 × 5 = (18÷2) × (5×2) = 9 × 10 = 90', color: 'bg-amber-50 border-amber-200 text-amber-900' },
+          { label: '例 2', expr: '25 × 8 = (25×4) × (8÷4) = 100 × 2 = 200', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+
+      // ---------- 區塊 B：2位數 × 2位數 ----------
+      {
+        id: 'cross_mul',
+        category: '2x2',
+        title: '十字交叉法（吠陀數學）',
+        tag: '通用萬能型',
+        condition: '所有 2位數 × 2位數',
+        mantra: '尾×尾、交叉相加、頭×頭',
+        exampleTitle: '23 × 41',
+        hasCrossSvg: true,
+        steps: [
+          { label: '尾×尾', expr: '3 × 1 = 3（個位 3）', color: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+          { label: '交叉', expr: '(2×1) + (3×4) = 14（寫 4 進 1）', color: 'bg-violet-50 border-violet-200 text-violet-900' },
+          { label: '頭×頭', expr: '2 × 4 = 8，加進位 1 = 9 → 943', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'same_head_ten',
+        category: '2x2',
+        title: '頭同尾合十',
+        tag: '秒殺神技',
+        condition: '十位數相同，個位數相加 = 10',
+        mantra: '頭 × (頭+1) 放前面，尾 × 尾 放後面（不足兩位補 0）',
+        exampleTitle: '34 × 36',
+        steps: [
+          { label: '前半部', expr: '3 × (3 + 1) = 12', color: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+          { label: '後半部', expr: '4 × 6 = 24', color: 'bg-violet-50 border-violet-200 text-violet-900' },
+          { label: '組合', expr: '12 和 24 排一起 → 1224', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'same_tail_ten',
+        category: '2x2',
+        title: '尾同頭合十',
+        tag: '對稱速算',
+        condition: '個位數相同，十位數相加 = 10',
+        mantra: '(頭×頭) + 尾 放前面，尾 × 尾 放後面',
+        exampleTitle: '24 × 84',
+        steps: [
+          { label: '前半部', expr: '(2 × 8) + 4 = 20', color: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+          { label: '後半部', expr: '4 × 4 = 16', color: 'bg-violet-50 border-violet-200 text-violet-900' },
+          { label: '組合', expr: '20 和 16 排一起 → 2016', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'base_method',
+        category: '2x2',
+        title: '基準數法',
+        tag: '靠近整十、11~19',
+        condition: '兩數都靠近 10、20、50 或 100',
+        mantra: '基準數² ± (差額和×基準數) + 差額積（11~19：(一數+另一數尾)×10 + 尾×尾）',
+        exampleTitle: '14 × 12 與 19 × 18',
+        steps: [
+          { label: '基準 10', expr: '14×12 = (14+2)×10 + (4×2) = 168', color: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+          { label: '基準 20', expr: '19×18 = 20² − (1+2)×20 + (1×2) = 342', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'diff_squares',
+        category: '2x2',
+        title: '平方差公式',
+        tag: '對稱型',
+        condition: '兩數平均值剛好是整十或好算的數',
+        mantra: '(a + b)(a − b) = a² − b²',
+        exampleTitle: '28 × 32',
+        steps: [
+          { label: '找平均', expr: '28 = 30 − 2，32 = 30 + 2', color: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+          { label: '套公式', expr: '30² − 2² = 900 − 4 = 896', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'mul_11',
+        category: '2x2',
+        title: '乘以 11 神技',
+        tag: '乘數為 11',
+        condition: '任何 2位數 × 11',
+        mantra: '兩頭一拉，中間相加（滿 10 進 1）',
+        exampleTitle: '35 × 11 與 58 × 11',
+        steps: [
+          { label: '無進位', expr: '35×11：3 _ 5，中間 3+5=8 → 385', color: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+          { label: '有進位', expr: '58×11：中間 5+8=13，寫3進1給5 → 638', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      },
+      {
+        id: 'karatsuba',
+        category: '2x2',
+        title: 'Karatsuba 乘法',
+        tag: '頭尾和減頭尾',
+        condition: '四次乘法省成三次的演算法',
+        mantra: '頭×頭、尾×尾、(和×和 − 頭 − 尾)',
+        exampleTitle: '19 × 69',
+        steps: [
+          { label: '頭與尾', expr: '頭 1×6 = 6 (600)，尾 9×9 = 81', color: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+          { label: '中間項', expr: '[(1+9)×(6+9) − 6 − 81] × 10 = 630', color: 'bg-violet-50 border-violet-200 text-violet-900' },
+          { label: '總和', expr: '600 + 630 + 81 = 1311', color: 'bg-teal-50 border-teal-200 text-teal-900 font-extrabold' }
+        ]
+      }
+    ];
+
+    /* =====================================================================
+     * 2. 渲染速算圖卡
+     * ===================================================================== */
+    function buildCrossSvg() {
+      return `
+        <div class="my-3 bg-indigo-50/70 border border-indigo-100 rounded-xl py-2.5 px-4 flex items-center justify-center gap-6">
+          <svg width="110" height="66" viewBox="0 0 110 66" class="overflow-visible">
+            <!-- 上層數字 2 3 -->
+            <text x="20" y="16" font-size="16" font-weight="800" fill="#312E81" text-anchor="middle">2</text>
+            <text x="90" y="16" font-size="16" font-weight="800" fill="#312E81" text-anchor="middle">3</text>
+            <!-- 下層數字 4 1 -->
+            <text x="20" y="60" font-size="16" font-weight="800" fill="#312E81" text-anchor="middle">4</text>
+            <text x="90" y="60" font-size="16" font-weight="800" fill="#312E81" text-anchor="middle">1</text>
+            <!-- 左直、右直、交叉線 -->
+            <line x1="20" y1="22" x2="20" y2="42" stroke="#4F46E5" stroke-width="2" stroke-dasharray="3,2"/>
+            <line x1="90" y1="22" x2="90" y2="42" stroke="#0D9488" stroke-width="2" stroke-dasharray="3,2"/>
+            <line x1="26" y1="21" x2="84" y2="43" stroke="#7C3AED" stroke-width="2.2"/>
+            <line x1="84" y1="21" x2="26" y2="43" stroke="#7C3AED" stroke-width="2.2"/>
+          </svg>
+          <div class="text-xs text-slate-600 leading-relaxed space-y-0.5 font-medium">
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-teal-600 inline-block"></span>右直：尾×尾</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-violet-600 inline-block"></span>交叉：頭×尾+尾×頭</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-indigo-600 inline-block"></span>左直：頭×頭</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createCardHTML(tech) {
+      const is2x1 = tech.category === '2x1';
+      const badgeClass = is2x1
+        ? 'bg-amber-100 text-amber-800 border-amber-200'
+        : 'bg-indigo-100 text-indigo-800 border-indigo-200';
+      const tagClass = is2x1
+        ? 'text-amber-700 bg-amber-50'
+        : 'text-indigo-700 bg-indigo-50';
+      const btnHoverClass = is2x1
+        ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-200'
+        : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200';
+
+      const stepsHTML = tech.steps.map(s => `
+        <div class="flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs sm:text-sm ${s.color}">
+          <span class="shrink-0 px-2 py-0.5 rounded-md bg-white/80 font-bold text-[11px] shadow-xs">${s.label}</span>
+          <span class="font-mono font-semibold break-all">${s.expr}</span>
+        </div>
+      `).join('');
+
+      return `
+        <article class="flashcard bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col overflow-hidden">
+          <div class="p-5 flex-1 flex flex-col">
+            <!-- 頂部標籤 -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${badgeClass}">
+                ${is2x1 ? '2位數 × 1位數' : '2位數 × 2位數'}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tagClass}">
+                ${tech.tag}
+              </span>
+            </div>
+
+            <!-- 標題與適用條件 -->
+            <h4 class="text-lg font-extrabold text-slate-900 leading-snug">${tech.title}</h4>
+            <p class="text-xs text-slate-500 mt-1">適用：${tech.condition}</p>
+
+            <!-- 核心口訣 -->
+            <div class="mt-3.5 rounded-xl bg-slate-50 border border-slate-200/70 px-3.5 py-2.5">
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">核心口訣</p>
+              <p class="text-sm font-bold text-slate-800 mt-0.5">${tech.mantra}</p>
+            </div>
+
+            ${tech.hasCrossSvg ? buildCrossSvg() : ''}
+
+            <!-- 舉例說明與色塊步驟 -->
+            <div class="mt-4 flex-1">
+              <p class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+                範例：${tech.exampleTitle}
+              </p>
+              <div class="space-y-1.5">
+                ${stepsHTML}
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部練習按鈕 -->
+          <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-100">
+            <button onclick="jumpToPractice('${tech.id}')" class="w-full py-2.5 px-4 rounded-xl text-white text-sm font-bold shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${btnHoverClass}">
+              <span>點我練習此技巧</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAllCards() {
+      const grid2x1 = document.getElementById('grid-2x1');
+      const grid2x2 = document.getElementById('grid-2x2');
+      grid2x1.innerHTML = TECHNIQUES.filter(t => t.category === '2x1').map(createCardHTML).join('');
+      grid2x2.innerHTML = TECHNIQUES.filter(t => t.category === '2x2').map(createCardHTML).join('');
+    }
+
+    function filterCards(filter) {
+      const sec2x1 = document.getElementById('section-2x1');
+      const sec2x2 = document.getElementById('section-2x2');
+
+      if (filter === 'all') {
+        sec2x1.classList.remove('hidden');
+        sec2x2.classList.remove('hidden');
+      } else if (filter === '2x1') {
+        sec2x1.classList.remove('hidden');
+        sec2x2.classList.add('hidden');
+      } else {
+        sec2x1.classList.add('hidden');
+        sec2x2.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isActive = btn.dataset.filter === filter;
+        btn.className = isActive
+          ? 'filter-btn px-4 py-2 rounded-xl text-sm font-bold transition-all bg-indigo-600 text-white shadow-sm shadow-indigo-200 cursor-pointer'
+          : 'filter-btn px-4 py-2 rounded-xl text-sm font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+      });
+    }
+
+    /* =====================================================================
+     * 3. 分頁切換與快速跳轉
+     * ===================================================================== */
+    function switchTab(tab) {
+      const viewCards = document.getElementById('view-cards');
+      const viewPractice = document.getElementById('view-practice');
+      const tabCards = document.getElementById('tab-cards');
+      const tabPractice = document.getElementById('tab-practice');
+
+      if (tab === 'cards') {
+        viewCards.classList.remove('hidden');
+        viewPractice.classList.add('hidden');
+        tabCards.className = 'px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 bg-white text-indigo-600 shadow-sm cursor-pointer';
+        tabPractice.className = 'px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer';
+        stopTimerInterval();
+      } else {
+        viewCards.classList.add('hidden');
+        viewPractice.classList.remove('hidden');
+        tabPractice.className = 'px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 bg-white text-indigo-600 shadow-sm cursor-pointer';
+        tabCards.className = 'px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer';
+        if (!currentQuestion) {
+          nextQuestion();
+        } else if (timerEnabled) {
+          startTimerInterval();
+        }
+        requestAnimationFrame(() => resizeScratchpad());
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function jumpToPractice(techniqueId) {
+      const select = document.getElementById('technique-select');
+      select.value = techniqueId;
+      switchTab('practice');
+      nextQuestion();
+    }
+
+    /* =====================================================================
+     * 4. 嚴謹的隨機出題與詳解生成器 (100% 符合數學定義)
+     * ===================================================================== */
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    function generateProblem(techId) {
+      let a, b, steps = [];
+      const tech = TECHNIQUES.find(t => t.id === techId);
+
+      switch (techId) {
+        // ---- 2位數 × 1位數 ----
+        case 'left_to_right': {
+          a = randInt(12, 98);
+          b = randInt(3, 9);
+          const tens = Math.floor(a / 10) * 10;
+          const ones = a % 10;
+          steps = [
+            { label: '十位', expr: `${tens} × ${b} = ${tens * b}` },
+            { label: '個位', expr: `${ones} × ${b} = ${ones * b}` },
+            { label: '相加', expr: `${tens * b} + ${ones * b} = ${a * b}` }
+          ];
+          break;
+        }
+        case 'round_sub': {
+          const tens = randInt(2, 9) * 10;
+          const diff = pick([1, 2, 3]); // 尾數 9, 8, 7
+          a = tens - diff;
+          b = randInt(3, 9);
+          steps = [
+            { label: '湊整', expr: `${tens} × ${b} = ${tens * b}` },
+            { label: '多算', expr: `${diff} × ${b} = ${diff * b}` },
+            { label: '相減', expr: `${tens * b} − ${diff * b} = ${a * b}` }
+          ];
+          break;
+        }
+        case 'mul_5': {
+          a = randInt(12, 99);
+          b = 5;
+          if (a % 2 === 0) {
+            steps = [
+              { label: '偶數', expr: `${a} ÷ 2 = ${a / 2}` },
+              { label: '補零', expr: `${a / 2} 後面補 0 → ${a * 5}` }
+            ];
+          } else {
+            steps = [
+              { label: '奇數', expr: `(${a} − 1) ÷ 2 = ${(a - 1) / 2}` },
+              { label: '補 5', expr: `${(a - 1) / 2} 後面補 5 → ${a * 5}` }
+            ];
+          }
+          break;
+        }
+        case 'mul_9': {
+          a = randInt(12, 99);
+          b = 9;
+          steps = [
+            { label: '補零', expr: `${a} × 10 = ${a * 10}` },
+            { label: '減自己', expr: `${a * 10} − ${a} = ${a * 9}` }
+          ];
+          break;
+        }
+        case 'halve_double': {
+          const mode = pick(['5', '4_8', '25']);
+          if (mode === '5') {
+            a = randInt(6, 48) * 2; // 偶數
+            b = 5;
+            steps = [
+              { label: '折半加倍', expr: `(${a} ÷ 2) × (5 × 2) = ${a / 2} × 10` },
+              { label: '結果', expr: `${a / 2} × 10 = ${a * b}` }
+            ];
+          } else if (mode === '25') {
+            a = 25;
+            b = pick([4, 8]);
+            steps = [
+              { label: '加倍折半', expr: `(25 × 4) × (${b} ÷ 4) = 100 × ${b / 4}` },
+              { label: '結果', expr: `100 × ${b / 4} = ${a * b}` }
+            ];
+          } else {
+            a = randInt(3, 24) * 4;
+            if (a > 96) a = 48;
+            b = pick([4, 8]);
+            steps = [
+              { label: '折半加倍', expr: `(${a} ÷ 2) × (${b} × 2) = ${a / 2} × ${b * 2}` },
+              { label: '結果', expr: `計算得 ${a * b}` }
+            ];
+          }
+          break;
+        }
+
+        // ---- 2位數 × 2位數 ----
+        case 'cross_mul': {
+          a = randInt(12, 98);
+          b = randInt(12, 98);
+          const a1 = Math.floor(a / 10), a0 = a % 10;
+          const b1 = Math.floor(b / 10), b0 = b % 10;
+          const p0 = a0 * b0;
+          const mid = a1 * b0 + a0 * b1;
+          const p2 = a1 * b1;
+          steps = [
+            { label: '尾×尾', expr: `${a0} × ${b0} = ${p0}` },
+            { label: '交叉相加', expr: `(${a1}×${b0}) + (${a0}×${b1}) = ${mid}（十位，代表 ${mid * 10}）` },
+            { label: '頭×頭', expr: `${a1} × ${b1} = ${p2}（百位，代表 ${p2 * 100}）` },
+            { label: '相加', expr: `${p2 * 100} + ${mid * 10} + ${p0} = ${a * b}` }
+          ];
+          break;
+        }
+        case 'same_head_ten': {
+          const head = randInt(1, 9);
+          const t1 = randInt(1, 9);
+          const t2 = 10 - t1;
+          a = head * 10 + t1;
+          b = head * 10 + t2;
+          const front = head * (head + 1);
+          const back = t1 * t2;
+          const backStr = String(back).padStart(2, '0');
+          steps = [
+            { label: '前半部', expr: `${head} × (${head} + 1) = ${front}` },
+            { label: '後半部', expr: `${t1} × ${t2} = ${backStr}${back < 10 ? '（不足兩位補 0）' : ''}` },
+            { label: '組合', expr: `${front}${backStr}` }
+          ];
+          break;
+        }
+        case 'same_tail_ten': {
+          const h1 = randInt(1, 9);
+          const h2 = 10 - h1;
+          const tail = randInt(1, 9);
+          a = h1 * 10 + tail;
+          b = h2 * 10 + tail;
+          const front = h1 * h2 + tail;
+          const back = tail * tail;
+          const backStr = String(back).padStart(2, '0');
+          steps = [
+            { label: '前半部', expr: `(${h1} × ${h2}) + ${tail} = ${front}` },
+            { label: '後半部', expr: `${tail} × ${tail} = ${backStr}${back < 10 ? '（不足兩位補 0）' : ''}` },
+            { label: '組合', expr: `${front}${backStr}` }
+          ];
+          break;
+        }
+        case 'base_method': {
+          const sub = pick(['teens', 'near_round']);
+          if (sub === 'teens') {
+            a = randInt(11, 19);
+            b = randInt(11, 19);
+            const da = a - 10, db = b - 10;
+            steps = [
+              { label: '基準 10', expr: `差額為 +${da} 和 +${db}` },
+              { label: '前半部', expr: `(${a} + ${db}) × 10 = ${(a + db) * 10}` },
+              { label: '後半部', expr: `${da} × ${db} = ${da * db}` },
+              { label: '相加', expr: `${(a + db) * 10} + ${da * db} = ${a * b}` }
+            ];
+          } else {
+            const base = pick([20, 30, 50, 100]);
+            const da = randInt(-3, 3) || 1;
+            const db = randInt(-3, 3) || -1;
+            a = base + da;
+            b = base + db;
+            // 確保都是兩位數
+            if (a > 99) a = 98;
+            if (b > 99) b = 97;
+            const d1 = a - base, d2 = b - base;
+            const sumTerm = (d1 + d2) * base;
+            const prodTerm = d1 * d2;
+            steps = [
+              { label: `基準 ${base}`, expr: `差額為 ${d1 >= 0 ? '+' : ''}${d1} 和 ${d2 >= 0 ? '+' : ''}${d2}` },
+              { label: '展開', expr: `${base}² ${sumTerm >= 0 ? '+' : '−'} ${Math.abs(sumTerm)} ${prodTerm >= 0 ? '+' : '−'} ${Math.abs(prodTerm)}` },
+              { label: '計算', expr: `${base * base} ${sumTerm >= 0 ? '+' : '−'} ${Math.abs(sumTerm)} ${prodTerm >= 0 ? '+' : '−'} ${Math.abs(prodTerm)} = ${a * b}` }
+            ];
+          }
+          break;
+        }
+        case 'diff_squares': {
+          const mid = pick([20, 30, 40, 50, 60, 70, 80, 90]);
+          const d = randInt(1, 5);
+          a = mid - d;
+          b = mid + d;
+          steps = [
+            { label: '找平均', expr: `${a} = ${mid} − ${d}，${b} = ${mid} + ${d}` },
+            { label: '套公式', expr: `${mid}² − ${d}² = ${mid * mid} − ${d * d}` },
+            { label: '結果', expr: `${a * b}` }
+          ];
+          break;
+        }
+        case 'mul_11': {
+          a = randInt(12, 98);
+          b = 11;
+          const h = Math.floor(a / 10), t = a % 10;
+          const s = h + t;
+          if (s < 10) {
+            steps = [
+              { label: '拉開兩頭', expr: `${h}  _  ${t}` },
+              { label: '中間相加', expr: `${h} + ${t} = ${s}` },
+              { label: '答案', expr: `${h}${s}${t}` }
+            ];
+          } else {
+            steps = [
+              { label: '拉開兩頭', expr: `${h}  _  ${t}` },
+              { label: '中間相加', expr: `${h} + ${t} = ${s}（寫 ${s % 10}，進位 1 給 ${h}）` },
+              { label: '答案', expr: `${h + 1}${s % 10}${t}` }
+            ];
+          }
+          break;
+        }
+        case 'karatsuba': {
+          a = randInt(12, 98);
+          b = randInt(12, 98);
+          const a1 = Math.floor(a / 10), a0 = a % 10;
+          const b1 = Math.floor(b / 10), b0 = b % 10;
+          const z2 = a1 * b1;
+          const z0 = a0 * b0;
+          const sA = a1 + a0, sB = b1 + b0;
+          const z1 = sA * sB - z2 - z0;
+          steps = [
+            { label: '頭×頭', expr: `${a1} × ${b1} = ${z2}（代表 ${z2 * 100}）` },
+            { label: '尾×尾', expr: `${a0} × ${b0} = ${z0}` },
+            { label: '和×和減頭尾', expr: `(${sA} × ${sB}) − ${z2} − ${z0} = ${z1}（代表 ${z1 * 10}）` },
+            { label: '總和', expr: `${z2 * 100} + ${z1 * 10} + ${z0} = ${a * b}` }
+          ];
+          break;
+        }
+      }
+
+      return { a, b, answer: a * b, technique: tech, steps };
+    }
+
+    /* =====================================================================
+     * 5. 練習器狀態、統計、計時器與音效
+     * ===================================================================== */
+    let currentQuestion = null;
+    let isAnswered = false;
+    let stats = { correct: 0, total: 0, streak: 0 };
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let timerEnabled = true;
+
+    // Web Audio API 輕快音效
+    function playSound(type) {
+      if (!document.getElementById('toggle-sound').checked) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === 'correct') {
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.12, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.26);
+          });
+        } else {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(165, now + 0.22);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        }
+      } catch (e) {
+        // 忽略瀏覽器音訊限制錯誤
+      }
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimerInterval() {
+      stopTimerInterval();
+      if (!timerEnabled) return;
+      timerInterval = setInterval(() => {
+        timerSeconds++;
+        document.getElementById('stat-timer').textContent = formatTime(timerSeconds);
+      }, 1000);
+    }
+
+    function stopTimerInterval() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function toggleTimer() {
+      timerEnabled = !timerEnabled;
+      const btn = document.getElementById('btn-toggle-timer');
+      if (timerEnabled) {
+        btn.textContent = '暫停';
+        btn.className = 'p-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer';
+        if (!isAnswered) startTimerInterval();
+      } else {
+        btn.textContent = '開啟';
+        btn.className = 'p-2 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition-colors cursor-pointer';
+        stopTimerInterval();
+      }
+    }
+
+    function onTechniqueChange() {
+      nextQuestion();
+    }
+
+    function renderHintBadgeVisibility() {
+      const show = document.getElementById('toggle-hint-badge').checked;
+      const badge = document.getElementById('q-technique-badge');
+      badge.classList.toggle('hidden', !show);
+    }
+
+    function nextQuestion() {
+      const selected = document.getElementById('technique-select').value;
+      let targetId = selected;
+
+      if (selected === 'all') {
+        targetId = pick(TECHNIQUES).id;
+      } else if (selected === '2x1_all') {
+        targetId = pick(TECHNIQUES.filter(t => t.category === '2x1')).id;
+      } else if (selected === '2x2_all') {
+        targetId = pick(TECHNIQUES.filter(t => t.category === '2x2')).id;
+      }
+
+      currentQuestion = generateProblem(targetId);
+      isAnswered = false;
+
+      // 更新 UI 題目與標籤
+      const is2x1 = currentQuestion.technique.category === '2x1';
+      document.getElementById('q-num-a').textContent = currentQuestion.a;
+      document.getElementById('q-num-b').textContent = currentQuestion.b;
+      document.getElementById('q-technique-name').textContent = currentQuestion.technique.title;
+      renderVerticalProblem(currentQuestion.a, currentQuestion.b, '');
+
+      const catBadge = document.getElementById('q-category-badge');
+      catBadge.textContent = is2x1 ? '2位數 × 1位數' : '2位數 × 2位數';
+      catBadge.className = is2x1
+        ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800'
+        : 'px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800';
+
+      document.getElementById('question-accent-bar').className = is2x1
+        ? 'absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-400 to-orange-500'
+        : 'absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-indigo-500 to-teal-400';
+
+      renderHintBadgeVisibility();
+
+      // 重置輸入框與回饋區
+      const input = document.getElementById('answer-input');
+      input.value = '';
+      input.disabled = false;
+      input.className = 'w-full text-center text-2xl font-extrabold font-mono text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-2.5 focus:outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100 transition-all';
+      syncAnswerPreview();
+
+      document.getElementById('btn-submit').disabled = false;
+      document.getElementById('btn-submit').classList.remove('opacity-50', 'cursor-not-allowed');
+
+      const fb = document.getElementById('feedback-box');
+      fb.classList.add('hidden');
+
+      // 收合詳解步驟
+      document.getElementById('steps-container').classList.add('hidden');
+      document.getElementById('btn-show-steps-text').textContent = '提示 / 拆解步驟';
+
+      // 手寫計算紙：換題自動清空並重繪底稿
+      const autoClearEl = document.getElementById('toggle-auto-clear');
+      if (autoClearEl && autoClearEl.checked) {
+        inkStrokes = [];
+      }
+      requestAnimationFrame(() => renderScratchpad());
+
+      // 重置並啟動計時器
+      timerSeconds = 0;
+      document.getElementById('stat-timer').textContent = '00:00';
+      if (timerEnabled) startTimerInterval();
+    }
+
+    function handleSubmitAnswer(e) {
+      e.preventDefault();
+      if (isAnswered) {
+        nextQuestion();
+        return;
+      }
+
+      const input = document.getElementById('answer-input');
+      const val = input.value.trim();
+      if (val === '') {
+        input.focus();
+        return;
+      }
+
+      const userAns = parseInt(val, 10);
+      const isCorrect = userAns === currentQuestion.answer;
+      isAnswered = true;
+      stopTimerInterval();
+
+      // 更新統計
+      stats.total++;
+      if (isCorrect) {
+        stats.correct++;
+        stats.streak++;
+      } else {
+        stats.streak = 0;
+      }
+      updateStatsUI();
+
+      // 視覺回饋與音效
+      const card = document.getElementById('question-card');
+      const fb = document.getElementById('feedback-box');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        playSound('correct');
+        input.className = 'w-full text-center text-2xl font-extrabold font-mono text-teal-800 bg-teal-50 border-2 border-teal-500 rounded-2xl px-4 py-2.5 transition-all';
+        fb.className = 'mt-4 rounded-2xl px-4 py-3 text-sm sm:text-base font-bold bg-teal-50 text-teal-800 border border-teal-200 animate-pop';
+        fb.innerHTML = `🎉 答對了！答案正是 <span class="font-mono text-lg underline decoration-teal-400 underline-offset-4">${currentQuestion.answer}</span>（費時 ${formatTime(timerSeconds)}）`;
+      } else {
+        playSound('wrong');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth; // 重新觸發動畫
+        card.classList.add('animate-shake');
+
+        input.className = 'w-full text-center text-2xl font-extrabold font-mono text-rose-800 bg-rose-50 border-2 border-rose-400 rounded-2xl px-4 py-2.5 transition-all';
+        fb.className = 'mt-4 rounded-2xl px-4 py-3 text-sm sm:text-base font-bold bg-rose-50 text-rose-800 border border-rose-200 animate-pop';
+        fb.innerHTML = `💪 再接再厲！正確答案是 <span class="font-mono text-lg font-black">${currentQuestion.answer}</span>，已為你展開拆解步驟。`;
+        // 答錯時自動展開拆解步驟
+        renderSteps();
+        document.getElementById('steps-container').classList.remove('hidden');
+        document.getElementById('btn-show-steps-text').textContent = '隱藏拆解步驟';
+      }
+
+      document.getElementById('btn-submit').disabled = true;
+      document.getElementById('btn-submit').classList.add('opacity-50', 'cursor-not-allowed');
+      input.disabled = true;
+    }
+
+    function updateStatsUI() {
+      document.getElementById('stat-correct').textContent = stats.correct;
+      document.getElementById('stat-total').textContent = stats.total;
+      document.getElementById('stat-streak').textContent = stats.streak;
+      const acc = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+      document.getElementById('stat-accuracy').textContent = `${acc}%`;
+    }
+
+    function renderSteps() {
+      document.getElementById('steps-title').textContent = `${currentQuestion.technique.title}：拆解步驟`;
+      document.getElementById('steps-mantra').textContent = currentQuestion.technique.mantra;
+      const content = document.getElementById('steps-content');
+      content.innerHTML = currentQuestion.steps.map((s, idx) => `
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl bg-white border border-slate-200/80 px-4 py-3 shadow-xs">
+          <span class="inline-flex items-center gap-1.5 shrink-0">
+            <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+            <span class="text-xs font-bold text-slate-600">${s.label}</span>
+          </span>
+          <span class="font-mono font-bold text-sm sm:text-base text-slate-900 sm:ml-2">${s.expr}</span>
+        </div>
+      `).join('');
+    }
+
+    function toggleSteps() {
+      const container = document.getElementById('steps-container');
+      const btnText = document.getElementById('btn-show-steps-text');
+      const isHidden = container.classList.contains('hidden');
+      if (isHidden) {
+        renderSteps();
+        container.classList.remove('hidden');
+        btnText.textContent = '隱藏拆解步驟';
+      } else {
+        container.classList.add('hidden');
+        btnText.textContent = '提示 / 拆解步驟';
+      }
+    }
+
+    /* =====================================================================
+     * 6. 離開 App、直式顯示、平板數字鍵盤與 S Pen 手寫直式計算紙
+     * ===================================================================== */
+    function requestExitApp() {
+      try { window.close(); } catch (e) {}
+      setTimeout(() => {
+        const overlay = document.getElementById('exit-overlay');
+        if (overlay) overlay.hidden = false;
+      }, 150);
+    }
+
+    function cancelExitApp() {
+      const overlay = document.getElementById('exit-overlay');
+      if (overlay) overlay.hidden = true;
+    }
+
+    let displayMode = 'vertical';
+
+    function setDisplayMode(mode) {
+      displayMode = mode === 'horizontal' ? 'horizontal' : 'vertical';
+      const vBox = document.getElementById('vertical-problem');
+      const hBox = document.getElementById('horizontal-problem');
+      const btnV = document.getElementById('btn-mode-vertical');
+      const btnH = document.getElementById('btn-mode-horizontal');
+
+      if (displayMode === 'vertical') {
+        vBox.classList.remove('hidden');
+        hBox.classList.add('hidden');
+        btnV.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-indigo-600 shadow-sm transition-all cursor-pointer';
+        btnH.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+      } else {
+        vBox.classList.add('hidden');
+        hBox.classList.remove('hidden');
+        btnH.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-indigo-600 shadow-sm transition-all cursor-pointer';
+        btnV.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+      }
+      syncAnswerPreview();
+    }
+
+    function renderDigitRow(numStr, prefixSymbol) {
+      const cols = 5;
+      const padded = numStr.padStart(cols - 1, ' ').split('');
+      const cells = [
+        `<span class="text-indigo-400 font-bold">${prefixSymbol || ''}</span>`,
+        ...padded.map(ch => `<span>${ch === ' ' ? '&nbsp;' : ch}</span>`)
+      ];
+      return cells.join('');
+    }
+
+    function renderVerticalProblem(a, b, ansStr) {
+      const rowA = document.getElementById('v-row-a');
+      const rowB = document.getElementById('v-row-b');
+      const rowAns = document.getElementById('v-row-ans');
+      if (!rowA || !rowB || !rowAns) return;
+      rowA.innerHTML = renderDigitRow(String(a), '');
+      rowB.innerHTML = renderDigitRow(String(b), '×');
+      const cleanAns = (ansStr || '').slice(0, 4);
+      if (cleanAns.length === 0) {
+        rowAns.innerHTML = renderDigitRow('?', '');
+        rowAns.classList.add('text-indigo-400/50');
+        rowAns.classList.remove('text-indigo-600');
+      } else {
+        rowAns.innerHTML = renderDigitRow(cleanAns, '');
+        rowAns.classList.remove('text-indigo-400/50');
+        rowAns.classList.add('text-indigo-600');
+      }
+    }
+
+    function syncAnswerPreview() {
+      const input = document.getElementById('answer-input');
+      const val = input ? input.value.trim() : '';
+      if (currentQuestion) {
+        renderVerticalProblem(currentQuestion.a, currentQuestion.b, val);
+      }
+      const inlineAns = document.getElementById('q-num-ans-inline');
+      if (inlineAns) {
+        inlineAns.textContent = val || '?';
+        inlineAns.className = val
+          ? 'text-4xl font-black text-indigo-600 font-mono'
+          : 'text-4xl font-black text-indigo-600/40 font-mono';
+      }
+    }
+
+    function keypadPress(key) {
+      if (isAnswered) return;
+      const input = document.getElementById('answer-input');
+      if (!input || input.disabled) return;
+      if (key === 'C') {
+        input.value = '';
+      } else if (key === 'BS') {
+        input.value = input.value.slice(0, -1);
+      } else if (input.value.length < 5) {
+        input.value += key;
+      }
+      syncAnswerPreview();
+    }
+
+    // ---- 手寫直式計算紙（高解析度 Canvas + 筆劃陣列支援復原/縮放/題目底稿） ----
+    let inkStrokes = [];
+    let currentStroke = null;
+    let scratchColor = '#1E3A8A';
+    let scratchTool = 'pen'; // 'pen' | 'eraser'
+    let scratchSPenOnly = false;
+    let scratchShowBgProblem = true;
+    let scratchPalmTimer = null;
+    let scratchCssW = 600;
+    let scratchCssH = 440;
+    const inkLayer = document.createElement('canvas');
+
+    function setPenColor(color, btn) {
+      scratchColor = color;
+      setScratchTool('pen');
+      document.querySelectorAll('.pen-color-btn').forEach(b => {
+        b.classList.remove('ring-2', 'ring-slate-800');
+      });
+      if (btn) btn.classList.add('ring-2', 'ring-slate-800');
+    }
+
+    function setScratchTool(tool) {
+      scratchTool = tool === 'eraser' ? 'eraser' : 'pen';
+      const btnPen = document.getElementById('btn-tool-pen');
+      const btnEraser = document.getElementById('btn-tool-eraser');
+      if (scratchTool === 'pen') {
+        btnPen.className = 'px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer';
+        btnEraser.className = 'px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-bold transition-all cursor-pointer';
+      } else {
+        btnEraser.className = 'px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer';
+        btnPen.className = 'px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-bold transition-all cursor-pointer';
+      }
+    }
+
+    function updateScratchpadOptions() {
+      const spenEl = document.getElementById('toggle-spen-math');
+      const bgEl = document.getElementById('toggle-bg-problem');
+      const badge = document.getElementById('spen-badge');
+      scratchSPenOnly = Boolean(spenEl && spenEl.checked);
+      scratchShowBgProblem = Boolean(bgEl && bgEl.checked);
+      if (badge) {
+        badge.textContent = scratchSPenOnly ? '僅 S Pen' : '手指＋筆';
+        badge.className = scratchSPenOnly
+          ? 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800'
+          : 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600';
+      }
+      renderScratchpad();
+    }
+
+    function undoScratchStroke() {
+      if (inkStrokes.length > 0) {
+        inkStrokes.pop();
+        renderScratchpad();
+      }
+    }
+
+    function clearScratchpad() {
+      inkStrokes = [];
+      currentStroke = null;
+      renderScratchpad();
+    }
+
+    function showMathPalmToast() {
+      const toast = document.getElementById('math-palm-toast');
+      if (!toast) return;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      if (scratchPalmTimer) clearTimeout(scratchPalmTimer);
+      scratchPalmTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1300);
+    }
+
+    function resizeScratchpad() {
+      const canvas = document.getElementById('math-scratchpad');
+      const wrap = document.getElementById('scratchpad-wrap');
+      if (!canvas || !wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      scratchCssW = rect.width;
+      scratchCssH = rect.height;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      renderScratchpad();
+    }
+
+    function renderScratchpad() {
+      const canvas = document.getElementById('math-scratchpad');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const w = scratchCssW;
+      const h = scratchCssH;
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 1. 柔和數學方格計算紙背景
+      ctx.fillStyle = '#FFFEFA';
+      ctx.fillRect(0, 0, w, h);
+
+      const gridSize = 40;
+      ctx.strokeStyle = '#E6EEF7';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = gridSize; x < w; x += gridSize) {
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, h);
+      }
+      for (let y = gridSize; y < h; y += gridSize) {
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(w, y + 0.5);
+      }
+      ctx.stroke();
+
+      // 2. 淡色直式題目底稿（方便直接在下方對齊進位與乘積）
+      if (scratchShowBgProblem && currentQuestion) {
+        const centerX = Math.round(w * 0.5);
+        const colStep = 44;
+        const rightX = centerX + colStep * 1.4;
+        const topY = 58;
+        const rowH = 48;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.28)';
+        ctx.font = '800 42px "Inter", "Noto Sans TC", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const aDigits = String(currentQuestion.a).split('');
+        aDigits.forEach((d, idx) => {
+          const offset = aDigits.length - 1 - idx;
+          ctx.fillText(d, rightX - offset * colStep, topY);
+        });
+
+        const bDigits = String(currentQuestion.b).split('');
+        bDigits.forEach((d, idx) => {
+          const offset = bDigits.length - 1 - idx;
+          ctx.fillText(d, rightX - offset * colStep, topY + rowH);
+        });
+
+        ctx.fillText('×', rightX - 3 * colStep, topY + rowH);
+
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.30)';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rightX - 3.4 * colStep, topY + rowH + 28);
+        ctx.lineTo(rightX + 0.55 * colStep, topY + rowH + 28);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. 將所有手寫筆劃繪製到透明墨水層，橡皮擦使用 destination-out 只擦筆跡、不傷方格線與底稿
+      inkLayer.width = canvas.width;
+      inkLayer.height = canvas.height;
+      const ictx = inkLayer.getContext('2d');
+      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ictx.clearRect(0, 0, w, h);
+      ictx.lineCap = 'round';
+      ictx.lineJoin = 'round';
+
+      const drawStroke = (s) => {
+        if (!s || !s.points || s.points.length === 0) return;
+        ictx.save();
+        if (s.tool === 'eraser') {
+          ictx.globalCompositeOperation = 'destination-out';
+          ictx.strokeStyle = 'rgba(0,0,0,1)';
+          ictx.fillStyle = 'rgba(0,0,0,1)';
+        } else {
+          ictx.globalCompositeOperation = 'source-over';
+          ictx.strokeStyle = s.color;
+          ictx.fillStyle = s.color;
+        }
+        if (s.points.length === 1) {
+          const p = s.points[0];
+          ictx.beginPath();
+          ictx.arc(p.x, p.y, (s.tool === 'eraser' ? 12 : 1.8), 0, Math.PI * 2);
+          ictx.fill();
+          ictx.restore();
+          return;
+        }
+        for (let i = 1; i < s.points.length; i++) {
+          const p0 = s.points[i - 1];
+          const p1 = s.points[i];
+          ictx.lineWidth = s.tool === 'eraser'
+            ? 24
+            : Math.max(1.8, Math.min(6.2, 2.2 + (p1.p || 0.5) * 2.8));
+          ictx.beginPath();
+          ictx.moveTo(p0.x, p0.y);
+          ictx.lineTo(p1.x, p1.y);
+          ictx.stroke();
+        }
+        ictx.restore();
+      };
+
+      for (const s of inkStrokes) drawStroke(s);
+      if (currentStroke) drawStroke(currentStroke);
+
+      ctx.drawImage(inkLayer, 0, 0, w, h);
+      ctx.restore();
+    }
+
+    function initScratchpad() {
+      const canvas = document.getElementById('math-scratchpad');
+      const wrap = document.getElementById('scratchpad-wrap');
+      if (!canvas) return;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          p: typeof e.pressure === 'number' && e.pressure > 0 ? e.pressure : 0.5
+        };
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (scratchSPenOnly && e.pointerType === 'touch') {
+          showMathPalmToast();
+          return;
+        }
+        e.preventDefault();
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        currentStroke = {
+          tool: scratchTool,
+          color: scratchColor,
+          points: [getPos(e)]
+        };
+        renderScratchpad();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!currentStroke) return;
+        if (scratchSPenOnly && e.pointerType === 'touch') return;
+        e.preventDefault();
+        currentStroke.points.push(getPos(e));
+        renderScratchpad();
+      });
+
+      const endStroke = () => {
+        if (!currentStroke) return;
+        inkStrokes.push(currentStroke);
+        currentStroke = null;
+        renderScratchpad();
+      };
+
+      canvas.addEventListener('pointerup', endStroke);
+      canvas.addEventListener('pointercancel', endStroke);
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      window.addEventListener('resize', resizeScratchpad);
+      if (typeof ResizeObserver !== 'undefined' && wrap) {
+        new ResizeObserver(() => resizeScratchpad()).observe(wrap);
+      }
+      resizeScratchpad();
+    }
+
+    // 鍵盤快捷鍵：作答完成後按 Enter 直接換下一題
+    document.addEventListener('keydown', (e) => {
+      const practiceVisible = !document.getElementById('view-practice').classList.contains('hidden');
+      if (practiceVisible && isAnswered && e.key === 'Enter') {
+        e.preventDefault();
+        nextQuestion();
+      }
+    });
+
+    // 初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAllCards();
+      initScratchpad();
+    });
+  </script>
+</body>
+</html>
